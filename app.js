@@ -40,6 +40,36 @@
   }
   const WM = mono(W.map(function (p) { return p.f; }), W.map(function (p) { return p.v; }));
   const crashF = { a: fOfYear(CRASH.a), b: fOfYear(CRASH.b) };
+  const SPm = mono((L.spirit || []).map(function (p) { return fOfYear(p[0]); }), (L.spirit || []).map(function (p) { return p[1]; }));
+
+  /* ---------- график жизни: благосостояние и духовность (неподвижная полоса) ---------- */
+  let LC = null;
+  function buildChart() {
+    let el = $('#lifechart'); if (!el) { el = document.createElement('div'); el.id = 'lifechart'; document.body.appendChild(el); }
+    const m = mobile(), w = window.innerWidth, hudH = $('#hud').offsetHeight;
+    const h = m ? 54 : Math.round(Math.max(96, Math.min(130, window.innerHeight * 0.135)));
+    const top = hudH + (m ? 0 : 6);
+    el.style.top = top + 'px'; el.style.height = h + 'px';
+    const x0 = m ? 14 : 28, x1 = w - (m ? 14 : 28), yT = m ? 8 : 12, yB = h - (m ? 7 : 12);
+    const CX = function (f) { return x0 + (x1 - x0) * f / (N - 1); }, CY = function (v) { return yB - v * (yB - yT); };
+    let g = '<svg width="' + w + '" height="' + h + '">' +
+      wealthSVG(CX, CY, yB, 'lc') +
+      '<path class="sp-line" d="' + SPm.path(CX, CY) + '"/>' +
+      '<g id="lcm"><line class="lcm-l" y1="' + (yT - 4) + '" y2="' + (yB + 4) + '"/><circle class="lcm-w" r="' + (m ? 3.5 : 5) + '"/><circle class="lcm-s" r="' + (m ? 3.5 : 5) + '"/></g></svg>' +
+      '<div class="lc-legend"><span class="lw">Благосостояние</span><span class="ls">Духовность</span></div>';
+    el.innerHTML = g;
+    const cr = document.querySelector('.photo-credit'); if (cr) { if (!m) el.appendChild(cr); else document.body.appendChild(cr); cr.classList.toggle('in-chart', !m); }
+    LC = { CX: CX, CY: CY, top: top, h: h, bottom: top + h };
+  }
+  function frameChart(f) {
+    if (!LC) return;
+    const g = document.getElementById('lcm'); if (!g) return;
+    const x = LC.CX(f);
+    g.setAttribute('transform', 'translate(' + x.toFixed(1) + ',0)');
+    g.querySelector('.lcm-w').setAttribute('cy', LC.CY(WM.at(f)).toFixed(1));
+    g.querySelector('.lcm-s').setAttribute('cy', LC.CY(SPm.at(f)).toFixed(1));
+    g.classList.toggle('down', f > crashF.a - .05 && f < crashF.b + .35);
+  }
   function wealthSVG(X, Y, base, cls) {
     const line = WM.path(X, Y);
     const area = line + 'L' + X(W[W.length - 1].f).toFixed(1) + ' ' + base + 'L' + X(W[0].f).toFixed(1) + ' ' + base + 'Z';
@@ -154,11 +184,10 @@
   function sx(i) { return SX0 + (SX1 - SX0) * i / (N - 1); }
   function buildScrub() {
     SW = window.innerWidth; SX0 = mobile() ? 18 : 60; SX1 = SW - SX0;
-    const base = mobile() ? 58 : 76;
-    let h = wealthSVG(sx, function (v) { return base - 6 - v * (base - 14); }, base, 'scrubw');
-    if (!mobile()) h += '<text class="wtag" x="' + (SX0 - 4) + '" y="' + (base - 10) + '" text-anchor="end">₸</text>';
+    const base = mobile() ? 58 : 24;
+    let h = '';
     h += '<line x1="' + SX0 + '" x2="' + SX1 + '" y1="' + base + '" y2="' + base + '" stroke="#c9c2b3" stroke-width="3" stroke-linecap="round"/>';
-    LINKS.forEach(function (l) {
+    if (mobile()) LINKS.forEach(function (l) {
       const a = sx(l.ia), b = sx(l.ib), hh = Math.min(base - 8, 8 + (b - a) * 0.22);
       h += '<path class="sarc' + (l.main ? ' main' : '') + '" data-k="' + l.k + '" d="M' + a + ' ' + base + 'C' + a + ' ' + (base - hh) + ' ' + b + ' ' + (base - hh) + ' ' + b + ' ' + base + '"/>';
     });
@@ -198,15 +227,17 @@
   let roadY0 = 0, charX = 0;
   function X(i) { return i * GAP; }
   function Y(x) { return roadY0 + 20 * Math.sin(x / 430) + 10 * Math.sin(x / 170); }
-  function WY(v) { return roadY0 - 40 - v * (roadY0 - 40 - 150); }
+  let connTop = 0, connH = 0;
+  /* связи — отдельной полосой под карточками: дуги свисают вниз */
   function arcGeom(l) {
-    const xa = X(l.ia), xb = X(l.ib), ya = Y(xa), yb = Y(xb), d = xb - xa;
-    const h = l.main ? Math.min(roadY0 - 150, 150 + d * 0.06) : Math.min(roadY0 - 175, 100 + d * 0.08) + (l.k % 3) * 12;
-    return { xa: xa, xb: xb, ya: ya, yb: yb, h: h, d: 'M' + xa + ' ' + (ya - 18) + 'C' + xa + ' ' + (ya - h) + ' ' + xb + ' ' + (yb - h) + ' ' + xb + ' ' + (yb - 18) };
+    const xa = X(l.ia), xb = X(l.ib), d = xb - xa, y0 = connTop + 10;
+    const hmax = (connH - 16) / 0.75;
+    const h = l.main ? hmax : Math.min(hmax * 0.92, 26 + d * 0.045) + (l.k % 3) * 7;
+    return { xa: xa, xb: xb, y0: y0, h: Math.min(h, hmax), d: 'M' + xa + ' ' + y0 + 'C' + xa + ' ' + (y0 + Math.min(h, hmax)) + ' ' + xb + ' ' + (y0 + Math.min(h, hmax)) + ' ' + xb + ' ' + y0 };
   }
-  function bez(g, t) { const u = 1 - t; return { x: u * u * u * g.xa + 3 * u * u * t * g.xa + 3 * u * t * t * g.xb + t * t * t * g.xb, y: u * u * u * (g.ya - 18) + 3 * u * u * t * (g.ya - g.h) + 3 * u * t * t * (g.yb - g.h) + t * t * t * (g.yb - 18) }; }
+  function bez(g, t) { const u = 1 - t; return { x: u * u * u * g.xa + 3 * u * u * t * g.xa + 3 * u * t * t * g.xb + t * t * t * g.xb, y: g.y0 + 3 * u * t * g.h }; }
   const FI = S.findIndex(function (s) { return s.fork; });
-  const FORK_H = 112;
+  let FORK_H = 60;
   function forkOff(x) {
     if (FI < 0 || mobile()) return 0;
     const xs = X(FI) - 0.85 * GAP, xe = X(FI) + 0.85 * GAP;
@@ -224,7 +255,13 @@
   }
   function buildDesktop() {
     vh = window.innerHeight; vw = window.innerWidth;
-    roadY0 = Math.round(vh * 0.43);
+    buildChart();
+    const scrubH = $('#scrub').offsetHeight;
+    connH = Math.round(Math.max(96, Math.min(128, vh * 0.14)));
+    connTop = vh - scrubH - connH - 4;
+    roadY0 = Math.round(LC.bottom + Math.max(92, Math.min(120, vh * 0.135)));
+    FORK_H = 64;
+    const band = $('#connband'); band.style.top = connTop + 'px'; band.style.height = connH + 'px';
     charX = Math.round(vw * 0.36);
     document.body.style.height = Math.round((N - 1) * GAP * SK + vh) + 'px';
     const PAD = 2200, W = X(N - 1) + PAD * 2;
@@ -235,6 +272,7 @@
     let h = '<g>' + '<path class="road-base" d="' + road + '"/><path class="road-top" d="' + road + '"/><path class="road-dash" d="' + road + '"/>' +
       '<path id="roadDone" class="road-done" d="' + road + '"/>' + '</g><g transform="translate(' + PAD + ',0)">' +
       forkSVG();
+    S.forEach(function (s, i) { h += '<circle class="ctick" cx="' + X(i) + '" cy="' + (connTop + 10) + '" r="3.5" fill="' + mainColor(s) + '"/>'; });
     LINKS.forEach(function (l) { h += '<path class="arc' + (l.main ? ' main' : '') + '" data-k="' + l.k + '" d="' + arcGeom(l).d + '"/>'; });
     svg.innerHTML = h + '</g>';
     const done = $('#roadDone'); const len = done.getTotalLength(); done.style.strokeDasharray = len; done.dataset.len = len; done.dataset.pad = PAD;
@@ -243,11 +281,11 @@
       return '<div class="node' + (s.layers.length > 1 ? ' multi' : '') + (s.finale ? ' finale' : '') + '" data-i="' + i + '" style="--c:' + c + ';left:' + X(i) + 'px;top:' + (Y(X(i)) - (s.fork ? FORK_H : 0)) + 'px">' + A.icon(ly, 16) + '</div>';
     }).join('');
     $('#cards').innerHTML = S.map(function (s, i) {
-      const w = s.finale ? 380 : 300;
+      const w = s.finale ? 380 : 330;
       return '<article class="card' + (s.finale ? ' finale' : '') + '" data-i="' + i + '" style="--c:' + mainColor(s) + ';left:' + (X(i) - w / 2) + 'px;top:' + (Y(X(i)) + 40) + 'px">' + cardInner(s, i) + '</article>';
     }).join('');
-    { const lim = window.innerHeight - ($('#scrub') ? $('#scrub').offsetHeight : 0) - 8;
-      document.querySelectorAll('#cards .card').forEach(function (c) { c.classList.add('act'); c.classList.toggle('tight', c.offsetTop + c.offsetHeight > lim); c.classList.remove('act'); }); }
+    { const lim = connTop - 8;
+      document.querySelectorAll('#cards .card').forEach(function (c) { c.classList.add('act'); c.classList.toggle('tight', c.offsetTop + c.offsetHeight > lim); c.style.maxHeight = (lim - c.offsetTop) + 'px'; c.classList.remove('act'); }); }
     $('#linkLabels').innerHTML = LINKS.filter(function (l) { return l.label; }).map(function (l) {
       return '<div class="llabel' + (l.main ? ' main' : '') + '" data-k="' + l.k + '"><div class="lh">' + A.icon('link', 14) + l.label + '</div><div class="lt">' + l.text + '</div></div>';
     }).join('');
@@ -261,9 +299,7 @@
     const ch = $('#char'); ch.style.left = charX + 'px'; const fo = forkOff(xc); ch.style.top = (Y(xc) + 8 - fo) + 'px'; document.body.classList.toggle('wrong', fo > 25);
     const done = $('#roadDone'); const pad = +done.dataset.pad, len = +done.dataset.len;
     done.style.strokeDashoffset = len - (xc + pad) * 1.0006;
-    const cr = document.getElementById('wclipr'); if (cr) cr.setAttribute('width', (2200 + xc).toFixed(1));
-    const tip = document.getElementById('wtip');
-    if (tip) { const v = WM.at(f); tip.setAttribute('transform', 'translate(' + xc + ',' + WY(v) + ')'); tip.classList.toggle('down', f > crashF.a - .05 && f < crashF.b + .35); }
+    frameChart(f);
     document.body.classList.toggle('crash', f > crashF.a - .02 && f < crashF.b + .6);
     const visL = xc - charX, visR = visL + vw;
     const act = Math.round(f);
@@ -279,41 +315,41 @@
       const gg = arcGeom(seg);
       let lo = 0, hi = 1; for (let k = 0; k < 18; k++) { const m = (lo + hi) / 2; if (bez(gg, m).x < tx) lo = m; else hi = m; }
       const p = bez(gg, lo);
-      const hot = l.main || chain.some(function (c) { return c.ia === act || c.ib === act; });
+      const hot = chain.some(function (c) { return c.ia === act || c.ib === act; });
       el.style.left = p.x + 'px'; el._show = true;
       el.classList.toggle('hot', hot);
-      el._x = p.x; el._y = p.y - 6; el._hot = hot;
+      el._x = p.x; el._y = p.y; el._hot = hot;
     });
     /* раздвигаем подписи, чтобы не накладывались */
     const vis = Array.prototype.filter.call(document.querySelectorAll('.llabel'), function (el) { return el._show; });
     vis.sort(function (a, b) { return (l2main(b) - l2main(a)) || (b._hot - a._hot) || (b._y - a._y); });
-    const placed = [{ x: xc, y: Y(xc) + 8 - forkOff(xc), w: 70, h: 120 }];
+    const placed = [];
+    const bandLo = connTop + 4, bandHi = connTop + connH - 3;
     vis.forEach(function (el) {
-      const w = el.offsetWidth, hh = el.offsetHeight; let y = el._y;
-      const minY = 100 + hh;
-      for (let guard = 0; guard < 12; guard++) {
-        const hit = placed.find(function (r) { return Math.abs(r.x - el._x) < (r.w + w) / 2 + 8 && y > r.y - r.h - 6 && y - hh < r.y + 6; });
-        if (!hit) break;
-        y = hit.y - hit.h - 8;
-      }
-      if (y < minY) {
+      const w = el.offsetWidth, hh = el.offsetHeight;
+      let x = Math.max(visL + w / 2 + 10, Math.min(visR - w / 2 - 10, el._x));
+      const hitAt = function (yy) { return placed.find(function (r) { return Math.abs(r.x - x) < (r.w + w) / 2 + 8 && yy > r.y - r.h - 5 && yy - hh < r.y + 5; }); };
+      const lo = bandLo + hh, hi = bandHi;
+      if (lo > hi) { if (!el._hot) { el.style.opacity = 0; return; } }
+      let y0 = Math.max(lo, Math.min(hi, el._y + hh / 2)), y = null;
+      const cands = [y0]; for (let k = 1; k < 14; k++) { cands.push(y0 - k * 12, y0 + k * 12); }
+      for (const c of cands) { if (c < lo || c > hi) continue; if (!hitAt(c)) { y = c; break; } }
+      if (y === null) {
         if (!el._hot) { el.style.opacity = 0; return; }
-        /* горячую подпись не кладём поверх других: ищем место ниже */
-        const hitAt = function (yy) { return placed.find(function (r) { return Math.abs(r.x - el._x) < (r.w + w) / 2 + 8 && yy > r.y - r.h - 6 && yy - hh < r.y + 6; }); };
-        y = minY;
-        const maxY = roadY0 - 24;
-        for (let guard = 0; guard < 12; guard++) { const hit = hitAt(y); if (!hit) break; y = hit.y + hh + 8; }
-        if (y > maxY || hitAt(y)) { if (!el._hot || !l2main(el)) { el.style.opacity = 0; return; } y = minY; }
+        /* горячая подпись без места — пробуем сдвинуть вбок */
+        for (const dx of [w * .6, -w * .6, w * 1.2, -w * 1.2]) { const xx = Math.max(visL + w / 2 + 10, Math.min(visR - w / 2 - 10, x + dx)); const ox = x; x = xx; if (!hitAt(y0)) { y = y0; break; } x = ox; }
+        if (y === null) { el.style.opacity = 0; return; }
       }
-      el.style.top = y + 'px'; el.style.opacity = 1;
-      placed.push({ x: el._x, y: y, w: w, h: hh });
+      el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.opacity = 1;
+      placed.push({ x: x, y: y, w: w, h: hh });
     });
   }
 
   /* ---------- MOBILE: вертикальная дорога ---------- */
   function buildMobile() {
     document.body.style.height = '';
-    const hudH = $('#hud').offsetHeight; document.documentElement.style.setProperty('--hudH', hudH + 'px');
+    buildChart();
+    const hudH = $('#hud').offsetHeight + LC.h; document.documentElement.style.setProperty('--hudH', hudH + 'px');
     const v = $('#vlist');
     v.innerHTML = '<svg id="vsvg"></svg>' + S.map(function (s, i) {
       return '<article class="vcard' + (s.finale ? ' finale' : '') + '" data-i="' + i + '" style="--c:' + mainColor(s) + '"><div class="vnode">' + A.icon(s.finale ? 'star' : L.layers[s.layers[0]].icon, 14) + '</div>' + cardInner(s, i) + '</article>';
@@ -332,7 +368,7 @@
     if (FI >= 0) { const fy = ys[FI], a = fy - 150, b = fy + 150;
       const fd = 'M' + RX + ' ' + a + 'C' + (RX + 30) + ' ' + (a + 70) + ' ' + (RX + 30) + ' ' + (b - 70) + ' ' + RX + ' ' + b;
       h += '<path d="' + fd + '" stroke="#3b3236" stroke-width="12" fill="none" stroke-linecap="round"/><path d="' + fd + '" stroke="#C0504D" stroke-width="2" fill="none" stroke-dasharray="6 8"/>'; }
-    LINKS.forEach(function (l) {
+    if (false) LINKS.forEach(function (l) {
       const a = ys[l.ia], b = ys[l.ib], bulge = Math.max(4, RX - 12 - Math.min(26, (b - a) / 160));
       h += '<path class="arc" data-k="' + l.k + '" d="M' + (RX - 10) + ' ' + a + 'C' + (RX - 10 - bulge * 1.6) + ' ' + a + ' ' + (RX - 10 - bulge * 1.6) + ' ' + b + ' ' + (RX - 10) + ' ' + b + '" style="stroke-width:2"/>';
     });
@@ -378,14 +414,16 @@
 
   /* ---------- цикл ---------- */
   let prevF = 0, walkT = 0;
+  let lastHudH = 0;
   function loop() {
+    { const hh = $('#hud').offsetHeight; if (hh !== lastHudH) { const first = !lastHudH; lastHudH = hh; if (!first) build(); } }
     let i, f;
     if (mobile()) {
       i = frameMobile(); f = i;
       const mx = Math.max(1, document.documentElement.scrollHeight - innerHeight);
       const pf = window.scrollY / mx;
       handle.style.left = (SX0 + (SX1 - SX0) * pf) + 'px';
-      fCur = i; setHUD(i); document.body.classList.toggle('wrong', !!S[i].fork);
+      fCur = i; setHUD(i); frameChart(i); document.body.classList.toggle('wrong', !!S[i].fork);
       const vc = $('#vchar'); if (vc) { const mv = Math.abs(window.scrollY - prevF) > 0.5; vc.classList.toggle('walking', mv); prevF = window.scrollY; }
     } else {
       fromScroll();

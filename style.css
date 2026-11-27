@@ -1,4 +1,4 @@
-:root{--ink:#1d2433;--muted:#5b6476;--card:rgba(255,255,255,.97);--gold:#D9A520;--hud-h:96px;--scrub-h:104px}
+:root{--ink:#1d2433;--muted:#5b6476;--card:rgba(255,255,255,.97);--gold:#D9A520;--hud-h:96px;--scrub-h:62px}
 *{box-sizing:border-box}
 html,body{margin:0;color:var(--ink);font-family:"Inter","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
 body{background:#f3ead9;overflow-x:hidden}
@@ -178,7 +178,7 @@ body.crash .scene.on::after{content:"";position:absolute;inset:0;background:rgba
 .sarc.main{stroke:#C2410C;stroke-width:2.6;opacity:.95}
 .llabel.main,.llabel.main.hot{background:#C2410C;border-color:#C2410C;color:#fff}
 .llabel.main .ic{color:#fff}
-.llabel.main .lt{display:block}
+.llabel.main.hot .lt{display:block}
 
 .h-ref{font-size:10.5px;font-weight:700;fill:#1F9E69}
 .h-val{font-size:12px;font-weight:800;fill:#D64545}
@@ -215,3 +215,32 @@ body.wrong #scenes{filter:grayscale(.75) brightness(.62)}
 .fork-mini{display:none;width:100%;height:auto;margin:10px 0 2px}
 .fm-t{font:700 10px Inter,system-ui,sans-serif;fill:#9b3b36}.fm-t.ok{fill:#5c6b48}
 @media (max-width: 899px){ .fork-mini{display:block} .photo-credit{bottom:calc(var(--scrub-h) - 17px);right:6px;background:none;color:#5b6476;font-size:9.5px;padding:0} }
+
+/* график жизни: две линии над дорогой */
+#lifechart{position:fixed;left:0;right:0;z-index:4;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.62),rgba(255,255,255,.38));backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-bottom:1px solid rgba(255,255,255,.55)}
+#lifechart svg{position:absolute;left:0;top:0}
+#lifechart .wealth.lc .w-area{fill:rgba(31,158,105,.10)}
+#lifechart .wealth.lc .w-line{stroke-width:3}
+#lifechart .wealth.lc .w-crash{stroke-width:4}
+.sp-line{fill:none;stroke:#7C5CD6;stroke-width:3;stroke-linecap:round;filter:drop-shadow(0 1px 2px rgba(124,92,214,.35))}
+.lcm-l{stroke:#1d2433;stroke-width:1.5;stroke-dasharray:3 3;opacity:.55}
+.lcm-w{fill:#1F9E69;stroke:#fff;stroke-width:2.5}
+.lcm-s{fill:#7C5CD6;stroke:#fff;stroke-width:2.5}
+#lcm.down .lcm-w{fill:#D64545}
+.lc-legend{position:absolute;left:28px;top:8px;display:flex;gap:14px;font-size:12px;font-weight:800}
+.lc-legend span::before{content:"";display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:3px;margin-right:5px;background:currentColor}
+.lc-legend .lw{color:#157a51}.lc-legend .ls{color:#6747c7}
+/* полоса связей под карточками */
+#connband{position:absolute;left:0;right:0;z-index:0;background:linear-gradient(180deg,rgba(255,250,235,.50),rgba(255,250,235,.72));backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);border-top:1px solid rgba(217,165,32,.45)}
+#connband span{position:absolute;left:12px;bottom:4px;font-size:10.5px;font-weight:800;color:#8a6a12;letter-spacing:.3px;text-transform:uppercase;opacity:.8}
+.ctick{stroke:#fff;stroke-width:1.5}
+@media (max-width: 899px){
+  :root{--scrub-h:78px}
+  .lc-legend{left:14px;top:3px;font-size:10px;gap:8px}
+  #lifechart{z-index:15;background:rgba(255,255,255,.9)}
+  .lc-legend span::before{width:10px}
+}
+
+.photo-credit.in-chart{position:absolute;right:10px;bottom:4px;top:auto;pointer-events:auto;background:rgba(0,0,0,.28)}
+
+#cards .card{overflow-y:auto;scrollbar-width:thin}
