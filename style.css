@@ -68,9 +68,13 @@ body{background:#f3ead9;overflow-x:hidden}
 .card.finale{width:380px;background:linear-gradient(160deg,#5A4E8E,#2E2A55);color:#fff;border-top-color:#F7C98B}
 .card.finale p{color:#e8e4ff}
 .card.finale .y{color:#F7C98B}
+.card.finale p{font-size:13px;line-height:1.45;margin:0 0 6px}.card.finale .dirs{margin-top:6px}.card.finale{padding-bottom:12px}.vcard.finale p{margin:0 0 10px}
+.takeaway{font-weight:800;color:#F7C98B !important;border-left:3px solid #F7C98B;padding-left:10px}
 .draft{display:inline-block;font-size:11px;font-weight:800;background:#F7C98B;color:#3a2a00;border-radius:99px;padding:2px 9px;margin-bottom:6px}
 .dirs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .dirs span{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);border-radius:99px;padding:5px 11px;font-size:13px;font-weight:650}
+.dirs .again{margin-top:0}.card.finale .dirs{align-items:center}.card.finale .dirs .again{margin-left:auto}.card.finale .dirs span{font-size:12px;padding:4px 10px}
+@media (max-height:800px){.card.finale p{font-size:12px;line-height:1.42;margin-bottom:5px}.card.finale h3{margin-bottom:4px}}
 .again{margin-top:12px;border:0;background:#F7C98B;color:#2E2A55;font-weight:800;border-radius:99px;padding:8px 14px;cursor:pointer}
 .layer-off{opacity:.12 !important;filter:grayscale(1);pointer-events:none}
 

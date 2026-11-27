@@ -128,9 +128,8 @@
   }
   function cardInner(s, i) {
     if (s.finale) {
-      return '<div class="draft">скоро дополню</div><div class="y">' + s.year + '</div><h3>' + s.title + '</h3>' +
-        '<p>Дорога продолжается. Сейчас в моей жизни:</p><div class="dirs">' + s.directions.map(function (d) { return '<span>' + d + '</span>'; }).join('') + '</div>' +
-        '<button class="again" data-go="0">↺ Пройти путь сначала</button>';
+      return '<div class="y">' + s.year + '</div><h3>' + s.title + '</h3>' +
+        '<p>' + s.text + '</p><p>' + s.text2 + '</p><p class="takeaway">' + s.takeaway + '</p><div class="dirs">' + s.directions.map(function (d) { return '<span>' + d + '</span>'; }).join('') + '<button class="again" data-go="0">↺ Пройти путь сначала</button></div>';
     }
     return logosHTML(s) + '<div class="y">' + s.year + '</div><h3>' + s.title + '</h3><p>' + s.text + '</p>' +
       (s.placeUnsure ? '<div class="unsure">Город для этой станции нужно уточнить.</div>' : '') +
@@ -281,8 +280,8 @@
       return '<div class="node' + (s.layers.length > 1 ? ' multi' : '') + (s.finale ? ' finale' : '') + '" data-i="' + i + '" style="--c:' + c + ';left:' + X(i) + 'px;top:' + (Y(X(i)) - (s.fork ? FORK_H : 0)) + 'px">' + A.icon(ly, 16) + '</div>';
     }).join('');
     $('#cards').innerHTML = S.map(function (s, i) {
-      const w = s.finale ? 380 : 330;
-      return '<article class="card' + (s.finale ? ' finale' : '') + '" data-i="' + i + '" style="--c:' + mainColor(s) + ';left:' + (X(i) - w / 2) + 'px;top:' + (Y(X(i)) + 40) + 'px">' + cardInner(s, i) + '</article>';
+      const w = s.finale ? Math.round(Math.min(680, vw * 0.55)) : 330;
+      return '<article class="card' + (s.finale ? ' finale' : '') + '" data-i="' + i + '" style="--c:' + mainColor(s) + ';left:' + (X(i) - (s.finale ? 200 : w / 2)) + 'px;top:' + (Y(X(i)) + (s.finale ? 28 : 40)) + 'px' + (s.finale ? ';width:' + w + 'px' : '') + '">' + cardInner(s, i) + '</article>';
     }).join('');
     { const lim = connTop - 26;
       document.querySelectorAll('#cards .card').forEach(function (c) { c.classList.add('act'); c.classList.toggle('tight', c.offsetTop + c.offsetHeight > lim); c.style.maxHeight = (lim - c.offsetTop) + 'px'; c.classList.remove('act'); }); }
