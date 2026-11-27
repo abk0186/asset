@@ -430,7 +430,7 @@
       return '<article class="vcard' + (s.finale ? ' finale' : '') + (s.rules ? ' rules-card' : '') + '" data-i="' + i + '" style="--c:' + mainColor(s) + '"><div class="vnode">' + A.icon(iconOf(s), 14) + '</div>' + cardInner(s, i) + '</article>';
     }).join('');
     v.insertAdjacentHTML('afterbegin', '<div class="vlegend">' + legendHTML() + '</div>');
-    if (!$('#vchar')) { const c = document.createElement('div'); c.id = 'vchar'; c.innerHTML = '<div class="fig-wrap"></div>'; document.body.appendChild(c); lastStage = null; }
+    if (!$('#vchar')) { const c = document.createElement('div'); c.id = 'vchar'; c.innerHTML = '<div class="fig-wrap"></div>'; document.body.appendChild(c); bindVchar(c); lastStage = null; }
     requestAnimationFrame(drawVRoad);
     applyLayers(); lastActive = -1;
   }
@@ -556,16 +556,36 @@
   }
 
   /* ---------- перетаскивание человечка и ручки ---------- */
-  function dragger(el, getScale, axis) {
-    let start = null;
-    el.addEventListener('pointerdown', function (e) { start = { x: e.clientX, y: e.clientY, s: window.scrollY }; el.setPointerCapture(e.pointerId); document.body.classList.add('moved'); e.preventDefault(); });
-    el.addEventListener('pointermove', function (e) { if (!start) return; const d = axis === 'y' ? e.clientY - start.y : e.clientX - start.x; window.scrollTo(0, start.s + d * getScale()); });
-    el.addEventListener('pointerup', function () { start = null; });
-    el.addEventListener('pointercancel', function () { start = null; });
+  /* Pointer Events + запасной вариант на touch-событиях (iOS Safari): пока тянем — страница не прокручивается */
+  function dragger(el, onStart, onMove, onEnd) {
+    let st = null;
+    const begin = function (x, y) { st = { x: x, y: y, s: window.scrollY, moved: false }; document.body.classList.add('moved', 'dragging'); if (onStart) onStart(st, x, y); };
+    const move = function (x, y) { if (!st) return; if (Math.abs(x - st.x) + Math.abs(y - st.y) > 3) st.moved = true; onMove(st, x, y); };
+    const end = function () { if (!st) return; const s0 = st; st = null; document.body.classList.remove('dragging'); if (onEnd) onEnd(s0); };
+    el.addEventListener('pointerdown', function (e) { if (e.button > 0) return; begin(e.clientX, e.clientY); try { el.setPointerCapture(e.pointerId); } catch (_) {} e.preventDefault(); });
+    el.addEventListener('pointermove', function (e) { if (st) { move(e.clientX, e.clientY); e.preventDefault(); } });
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('lostpointercapture', end);
+    el.addEventListener('touchstart', function (e) { const t = e.touches[0]; if (!st) begin(t.clientX, t.clientY); e.preventDefault(); }, { passive: false });
+    el.addEventListener('touchmove', function (e) { if (!st) return; const t = e.touches[0]; move(t.clientX, t.clientY); e.preventDefault(); }, { passive: false });
+    el.addEventListener('touchend', function (e) { end(); e.preventDefault(); }, { passive: false });
+    el.addEventListener('touchcancel', end);
   }
-  dragger($('#char'), function () { return SK * 1.4; }, 'x');
-  dragger(handle, function () { return mobile() ? (document.documentElement.scrollHeight - innerHeight) / (SX1 - SX0) : maxScroll() / (SX1 - SX0); }, 'x');
-  scrub.addEventListener('click', function (e) { if (e.target.classList.contains('sdot')) return; const i = Math.round((e.clientX - SX0) / (SX1 - SX0) * (N - 1)); goTo(i); });
+  /* компьютер: человечек тянется по горизонтали */
+  dragger($('#char'), null, function (st, x) { window.scrollTo(0, st.s + (x - st.x) * SK * 1.4); });
+  /* полоса внизу: палец ставит ручку в точку, отпустили — встаём на ближайшую станцию */
+  function scrubFrac(x) { return Math.max(0, Math.min(1, (x - SX0) / Math.max(1, SX1 - SX0))); }
+  const scrubTo = function (st, x) { window.scrollTo(0, scrubFrac(x) * maxScroll()); st.lastX = x; };
+  dragger($('#scrub'), function (st, x) { const sd = document.elementFromPoint(x, st.y); st.dot = sd && sd.classList && sd.classList.contains('sdot') ? +sd.dataset.i : null; if (st.dot == null) scrubTo(st, x); },
+    function (st, x) { if (st.moved) scrubTo(st, x); },
+    function (st) {
+      if (!st.moved && st.dot != null) return goTo(st.dot);
+      const fr = scrubFrac(st.lastX != null ? st.lastX : st.x);
+      if (mobile()) { const cs = document.querySelectorAll('.vcard'); const y = fr * maxScroll() + innerHeight * 0.42; let best = 0, bd = 1e9;
+        cs.forEach(function (c, k) { if (!c.offsetParent) return; const d = Math.abs(c.offsetTop - y); if (d < bd) { bd = d; best = k; } }); goTo(best); }
+      else goTo(Math.round(fr * (N - 1)));
+    });
+  /* телефон: человечек на вертикальной дороге тянется вверх-вниз */
+  function bindVchar(c) { dragger(c, null, function (st, x, y) { window.scrollTo(0, st.s + (y - st.y) * 3); }); }
 
   /* ---------- цикл ---------- */
   let prevF = 0, walkT = 0;

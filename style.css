@@ -375,3 +375,10 @@ ol.rules li .rt{display:block;font-size:.8em;font-weight:500;line-height:1.38;co
 body.at-rules.rules-up #char{opacity:0;pointer-events:none}
 #char{transition:opacity .3s}
 .wt-pill{display:inline-block;margin:0 0 6px;padding:2px 9px;border-radius:99px;background:#3b3236;color:#F3B7B0;font-size:calc(11.5px * var(--fz,1));font-weight:800;letter-spacing:.01em}
+/* перетаскивание на тач-экранах */
+#char,#vchar,#handle,#scrub{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#char{min-width:48px;min-height:48px;padding:0 6px}
+#handle::after{content:'';position:absolute;left:50%;top:50%;width:48px;height:48px;transform:translate(-50%,-50%);border-radius:50%}
+#vchar{padding:6px 4px;margin-left:-4px;cursor:grab}
+#vchar .fig{min-width:44px}
+body.dragging{-webkit-user-select:none;user-select:none}
