@@ -159,7 +159,7 @@
   function cardInner(s, i) {
     if (s.rules) {
       return '<div class="rules-wrap"><div class="rules-main"><div class="y">' + s.year + '</div><h3>' + s.title + '</h3><ol class="rules">' +
-        s.items.map(function (r) { return '<li>' + r + '</li>'; }).join('') + '</ol></div>' +
+        s.items.map(function (r) { return typeof r === 'string' ? '<li>' + r + '</li>' : '<li><b class="rh">' + r.h + '</b><span class="rt">' + r.t + '</span></li>'; }).join('') + '</ol></div>' +
         '<div class="qr-pair">' + s.qrs.map(function (q) { return '<a class="qr-box" href="' + q.url + '" target="_blank" rel="noopener"><img src="' + q.src + '" alt="QR-код: ' + q.cap + '" width="180" height="180"><div class="qr-cap">' + q.cap + '</div></a>'; }).join('') + '</div></div>' +
         '<button class="again" data-go="0">↺ Пройти путь сначала</button>';
     }
@@ -499,7 +499,16 @@
       c.style.maxHeight = (lim - b.top) + 'px';
       return fits();
     };
-    if (s.rules) { const sz = [1.8, 1.65, 1.5, 1.38, 1.26, 1.15, 1.05, 1, .92, .85, .78]; for (let k = 0; k < sz.length; k++) if (place(b.w, sz[k], false, false)) return; return; }
+    if (s.rules) {
+      /* сначала на своём месте (шрифт не мельче 0.92), потом шире и выше — поверх дороги */
+      const sz = [1.8, 1.65, 1.5, 1.38, 1.26, 1.15, 1.05, 1, .92, .85, .78, .72];
+      const hud = $('#hud') ? $('#hud').getBoundingClientRect().bottom : 60, bt = b.top;
+      const wA = Math.min(vw - 32, Math.max(b.w, vw * 0.9)), wB = vw - 24;
+      const pos = [[bt, b.w], [bt - 60, wA], [bt - 120, wA], [hud + 8, wA], [hud + 8, wB]].filter(function (p, k) { return k === 0 || p[0] >= hud + 8; });
+      const tryAt = function (p, f) { b.top = p[0]; c.style.top = p[0] + 'px'; const ok = place(p[1], f, false, false); b.top = bt; document.body.classList.toggle('rules-up', ok && p[0] < bt - 20); return ok; };
+      for (let k = 0; k < sz.length && sz[k] >= .92; k++) if (tryAt(pos[0], sz[k])) return;
+      for (let k = 0; k < sz.length; k++) if (sz[k] <= 1) for (let q = 0; q < pos.length; q++) if (tryAt(pos[q], sz[k])) return;
+      return; }
     const cx = pres ? vw / 2 : charX;
     const wMax = Math.max(b.w, Math.min(pres ? vw - 40 : 2 * cx - 16, (s.finale && !pres) ? vw - charX + 192 : 1e9));
     const ws = [b.w]; [440, 520, 600, 680, 760, 860, 980, 1100, 1250].forEach(function (w) { if (w > b.w && w <= wMax) ws.push(w); });
@@ -513,8 +522,8 @@
   }
   function unfitCard(c) {
     const b = c._base; if (!b) return;
-    c.style.width = b.w + 'px'; c.style.left = b.left + 'px'; c.style.removeProperty('--fz'); c.style.maxHeight = (b.lim - b.top) + 'px';
-    c.classList.remove('tight', 'ext', 'cols');
+    c.style.width = b.w + 'px'; c.style.left = b.left + 'px'; c.style.top = b.top + 'px'; c.style.removeProperty('--fz'); c.style.maxHeight = (b.lim - b.top) + 'px';
+    c.classList.remove('tight', 'ext', 'cols'); if (S[+c.dataset.i].rules) document.body.classList.remove('rules-up');
   }
   function setPres(on) {
     pres = !!on; document.body.classList.toggle('pres', pres);

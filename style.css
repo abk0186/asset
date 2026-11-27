@@ -368,3 +368,9 @@ body.pres .card a.ig{font-size:12px;padding:2px 9px}
 .dirs button.dir{font:inherit;color:inherit;cursor:pointer;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);border-radius:99px;padding:5px 11px;font-size:13px;font-weight:650}
 .dirs button.dir:hover{background:rgba(255,255,255,.26)}
 .card.finale .dirs button.dir{font-size:12px;padding:4px 10px}
+ol.rules li .rh{display:block;font-weight:800;color:#fff}
+ol.rules li .rt{display:block;font-size:.8em;font-weight:500;line-height:1.38;color:#d9d5f2;margin-top:2px}
+.vcard.rules-card ol.rules li{margin-bottom:12px}
+#cards .card.rules-card.act{z-index:9}
+body.at-rules.rules-up #char{opacity:0;pointer-events:none}
+#char{transition:opacity .3s}
