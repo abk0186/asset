@@ -4,9 +4,21 @@
   const N = S.length, idx = {};
   S.forEach(function (s, i) { idx[s.id] = i; });
   const LINKS = L.links.map(function (l, k) { return Object.assign({ k: k }, l, { ia: idx[l.a], ib: idx[l.b] }); });
-  const hidden = {};
   const $ = function (q) { return document.querySelector(q); };
-  const mainColor = function (s) { return s.finale ? '#5A4E8E' : s.shock ? '#9B1C1C' : L.layers[s.layers[0]].color; };
+  const kindOf = function (s) { return s.finale ? null : ((L.kindOf || {})[s.id] || 'growth'); };
+  const mainColor = function (s) { return s.finale ? '#5A4E8E' : L.kinds[kindOf(s)].color; };
+  const iconOf = function (s) { return s.finale ? 'star' : (s.layers[0] ? L.layers[s.layers[0]].icon : 'star'); };
+  /* фильтры */
+  const hasLink = S.map(function (s, i) { return LINKS.some(function (l) { return l.ia === i || l.ib === i; }); });
+  let filt = 'all';
+  function inFilter(i, f) {
+    f = f || filt; const s = S[i];
+    if (f === 'all' || s.finale) return true;
+    if (f === 'links') return hasLink[i];
+    return L.filters[f].ids.indexOf(s.id) >= 0;
+  }
+  function linkInFilter(l) { if (filt === 'all' || filt === 'links') return true; return inFilter(l.ia) && inFilter(l.ib) && !S[l.ia].finale; }
+  let pres = false;
   const mobile = function () { return window.innerWidth < 900; };
 
   /* ---------- благосостояние (качественная кривая) ---------- */
@@ -15,7 +27,8 @@
     for (let i = 0; i < N - 1; i++) if (y <= S[i + 1].y) return i + (y - S[i].y) / (S[i + 1].y - S[i].y);
     return N - 1;
   }
-  const W = (L.wealth || []).map(function (p) { return { f: fOfYear(p[0]), v: p[1], y: p[0] }; });
+  function extend(arr) { arr = (arr || []).slice(); const last = arr[arr.length - 1]; if (last && last[0] < S[N - 1].y) arr.push([S[N - 1].y, last[1]]); return arr; }
+  const W = extend(L.wealth).map(function (p) { return { f: fOfYear(p[0]), v: p[1], y: p[0] }; });
   const CRASH = { a: 2016.1, b: 2016.32 };
   function mono(xs, ys) {
     const n = xs.length, d = [], m = [];
@@ -40,14 +53,15 @@
   }
   const WM = mono(W.map(function (p) { return p.f; }), W.map(function (p) { return p.v; }));
   const crashF = { a: fOfYear(CRASH.a), b: fOfYear(CRASH.b) };
-  const SPm = mono((L.spirit || []).map(function (p) { return fOfYear(p[0]); }), (L.spirit || []).map(function (p) { return p[1]; }));
+  const SPP = extend(L.spirit);
+  const SPm = mono(SPP.map(function (p) { return fOfYear(p[0]); }), SPP.map(function (p) { return p[1]; }));
 
   /* ---------- график жизни: благосостояние и духовность (неподвижная полоса) ---------- */
   let LC = null;
   function buildChart() {
     let el = $('#lifechart'); if (!el) { el = document.createElement('div'); el.id = 'lifechart'; document.body.appendChild(el); }
     const m = mobile(), w = window.innerWidth, hudH = $('#hud').offsetHeight;
-    const h = m ? 54 : Math.round(Math.max(96, Math.min(130, window.innerHeight * 0.135)));
+    const h = m ? 54 : pres ? Math.round(Math.max(72, Math.min(110, window.innerHeight * 0.105))) : Math.round(Math.max(80, Math.min(130, window.innerHeight * 0.125)));
     const top = hudH + (m ? 0 : 6);
     el.style.top = top + 'px'; el.style.height = h + 'px';
     const x0 = m ? 14 : 28, x1 = w - (m ? 14 : 28), yT = m ? 8 : 12, yB = h - (m ? 7 : 12);
@@ -73,7 +87,8 @@
   function wealthSVG(X, Y, base, cls) {
     const line = WM.path(X, Y);
     const area = line + 'L' + X(W[W.length - 1].f).toFixed(1) + ' ' + base + 'L' + X(W[0].f).toFixed(1) + ' ' + base + 'Z';
-    const crash = 'M' + X(crashF.a).toFixed(1) + ' ' + Y(WM.at(crashF.a)).toFixed(1) + 'L' + X(crashF.b).toFixed(1) + ' ' + Y(WM.at(crashF.b)).toFixed(1);
+    let crash = 'M' + X(crashF.a).toFixed(1) + ' ' + Y(WM.at(crashF.a)).toFixed(1) + 'L' + X(crashF.b).toFixed(1) + ' ' + Y(WM.at(crashF.b)).toFixed(1);
+    (L.wealthDips || []).forEach(function (p) { const fa = fOfYear(p[0]), fb = fOfYear(p[1]); let s = ''; for (let k = 0; k <= 8; k++) { const f = fa + (fb - fa) * k / 8; s += (k ? 'L' : 'M') + X(f).toFixed(1) + ' ' + Y(WM.at(f)).toFixed(1); } crash += s; });
     return '<g class="wealth ' + (cls || '') + '"><path class="w-area" d="' + area + '"/><path class="w-line" d="' + line + '"/><path class="w-crash" d="' + crash + '"/></g>';
   }
   function sparkHTML() {
@@ -126,19 +141,35 @@
       '<path d="M50 52C90 52 100 14 140 14S190 52 230 52" stroke="#3b3236" stroke-width="10" fill="none"/><path d="M50 52C90 52 100 14 140 14S190 52 230 52" stroke="#C0504D" stroke-width="2" fill="none" stroke-dasharray="5 6"/>' +
       '<text x="140" y="8" text-anchor="middle" class="fm-t">поворот не туда</text><text x="278" y="68" text-anchor="end" class="fm-t ok">назад на дорогу</text></svg>';
   }
+  function textHTML(s) {
+    let t = s.text; const hl = (L.highlight || {})[s.id];
+    if (hl && t.indexOf(hl) >= 0) t = t.replace(hl, '<mark class="hl">' + hl + '</mark>');
+    return t;
+  }
+  function tagsHTML(s) {
+    const k = kindOf(s), kd = L.kinds[k];
+    let h = '<span class="tag kind" style="--c:' + kd.color + '"><i class="kdot"></i>' + kd.name + '</span>';
+    Object.keys(L.filters).forEach(function (f) { if (f !== 'links' && L.filters[f].ids.indexOf(s.id) >= 0) h += '<span class="tag ftag">' + L.filters[f].name + '</span>'; });
+    return '<div class="tags">' + h + '</div>';
+  }
   function cardInner(s, i) {
+    if (s.rules) {
+      return '<div class="rules-wrap"><div class="rules-main"><div class="y">' + s.year + '</div><h3>' + s.title + '</h3><ol class="rules">' +
+        s.items.map(function (r) { return '<li>' + r + '</li>'; }).join('') + '</ol></div>' +
+        '<div class="qr-box"><img src="' + s.qr + '" alt="QR-код: abk0186.github.io/asset" width="180" height="180"><div class="qr-cap">' + s.qrCaption + '</div><div class="qr-url">abk0186.github.io/asset</div></div></div>' +
+        '<button class="again" data-go="0">↺ Пройти путь сначала</button>';
+    }
     if (s.finale) {
       return '<div class="y">' + s.year + '</div><h3>' + s.title + '</h3>' +
         '<p>' + s.text + '</p><p>' + s.text2 + '</p><p class="takeaway">' + s.takeaway + '</p><div class="dirs">' + s.directions.map(function (d) { return '<span>' + d + '</span>'; }).join('') + '<button class="again" data-go="0">↺ Пройти путь сначала</button></div>';
     }
-    return logosHTML(s) + '<div class="y">' + s.year + '</div><h3>' + s.title + '</h3><p>' + s.text + '</p>' +
+    return logosHTML(s) + '<div class="y">' + s.year + '</div><h3>' + s.title + '</h3><p>' + textHTML(s) + '</p>' +
       (s.placeUnsure ? '<div class="unsure">Город для этой станции нужно уточнить.</div>' : '') +
       (s.lessonLine ? '<div class="lesson-line"><b>Урок:</b> ' + s.lessonLine + '</div>' : '') +
       (s.fork ? forkMini() : '') + (s.hormone ? hormoneHTML(s.hormone) : '') +
-      '<div class="tags">' + s.layers.map(function (k) { const ly = L.layers[k]; return '<span class="tag" style="--c:' + ly.color + '">' + A.icon(ly.icon, 12) + ly.short + '</span>'; }).join('') + '</div>' +
-      linksHTML(i);
+      tagsHTML(s) + linksHTML(i);
   }
-  function layerOff(s) { return !s.finale && s.layers.every(function (k) { return hidden[k]; }); }
+
 
   /* ---------- сцены и HUD ---------- */
   const eras = Array.from(new Set(S.map(function (s) { return s.era; })));
@@ -154,10 +185,19 @@
     im.src = src;
   }
   const sceneEls = {}; document.querySelectorAll('.scene').forEach(function (e) { sceneEls[e.dataset.era] = e; });
-  $('#layers').innerHTML = Object.keys(L.layers).map(function (k) { const ly = L.layers[k]; return '<span class="chip" data-layer="' + k + '" style="--c:' + ly.color + '">' + A.icon(ly.icon, 15) + ly.name + '</span>'; }).join('');
+  $('#layers').innerHTML = '<button class="chip on" data-f="all">Всё</button>' + Object.keys(L.filters).map(function (k) { return '<button class="chip" data-f="' + k + '">' + L.filters[k].name + '</button>'; }).join('');
   document.querySelectorAll('.chip').forEach(function (c) {
-    c.addEventListener('click', function () { const k = c.dataset.layer; hidden[k] = !hidden[k]; c.classList.toggle('off', !!hidden[k]); applyLayers(); });
+    c.addEventListener('click', function () { setFilter(c.dataset.f === filt ? 'all' : c.dataset.f); });
   });
+  function setFilter(f) {
+    filt = f;
+    document.querySelectorAll('.chip').forEach(function (c) { c.classList.toggle('on', c.dataset.f === f); });
+    document.body.classList.toggle('filtered', f !== 'all'); document.body.dataset.filt = f;
+    applyLayers();
+    if (mobile()) { requestAnimationFrame(drawVRoad); }
+    const cur = lastActive < 0 ? 0 : lastActive;
+    if (!inFilter(cur)) step(1, true);
+  }
   function plural(n) { const a = n % 10, b = n % 100; if (a === 1 && b !== 11) return 'год'; if (a >= 2 && a <= 4 && (b < 10 || b >= 20)) return 'года'; return 'лет'; }
   let lastEra = null, lastStage = null, lastActive = -1;
   function setHUD(f) {
@@ -211,14 +251,33 @@
     if (mobile()) return;
     fTarget = window.scrollY / ((maxScroll()) / (N - 1));
   }
+  let navTo = -1, navT = 0;
   function goTo(i) {
     i = Math.max(0, Math.min(N - 1, i));
+    if (!inFilter(i)) setFilter('all');
+    navTo = i; navT = Date.now();
+    $('#intro').classList.add('hide');
     if (mobile()) { const el = document.querySelectorAll('.vcard')[i]; window.scrollTo({ top: el.offsetTop - window.innerHeight * 0.42, behavior: 'smooth' }); return; }
-    window.scrollTo({ top: i * maxScroll() / (N - 1), behavior: 'smooth' });
+    window.scrollTo({ top: i * maxScroll() / (N - 1), behavior: pres ? 'auto' : 'smooth' });
+  }
+  function curIdx() { if (navTo >= 0 && Date.now() - navT < 1200) return navTo; return mobile() ? Math.max(0, lastActive) : Math.round(fTarget); }
+  function step(d, stay) {
+    let i = curIdx() + d;
+    if (stay && d > 0) i = curIdx();
+    while (i >= 0 && i < N && !inFilter(i)) i += d > 0 ? 1 : -1;
+    if (i < 0 || i >= N) { if (stay) { i = curIdx(); while (i >= 0 && !inFilter(i)) i--; if (i < 0) return; } else return; }
+    goTo(i);
   }
   window.addEventListener('keydown', function (e) {
-    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); goTo(Math.round(fCur) + 1); }
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); goTo(Math.round(fCur) - 1); }
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const k = e.key, inBtn = e.target && /^(BUTTON|A|INPUT|TEXTAREA)$/.test(e.target.tagName);
+    if (k === 'Escape') { if (document.body.classList.contains('chap-open')) toggleChapters(false); else if (pres) setPres(false); return; }
+    if (k === 'p' || k === 'P' || k === 'з' || k === 'З') { if (!mobile()) { e.preventDefault(); setPres(!pres); } return; }
+    if (document.body.classList.contains('chap-open')) return;
+    if (k === 'ArrowRight' || k === 'ArrowDown' || k === 'PageDown' || (k === ' ' && !e.shiftKey && !inBtn)) { e.preventDefault(); step(1); }
+    else if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp' || (k === ' ' && e.shiftKey && !inBtn)) { e.preventDefault(); step(-1); }
+    else if (k === 'Home') { e.preventDefault(); goTo(0); }
+    else if (k === 'End') { e.preventDefault(); goTo(N - 1); }
   });
   document.addEventListener('click', function (e) { const b = e.target.closest('[data-go]'); if (b) goTo(+b.dataset.go); });
 
@@ -255,13 +314,13 @@
   function buildDesktop() {
     vh = window.innerHeight; vw = window.innerWidth;
     buildChart();
-    const scrubH = $('#scrub').offsetHeight;
+    const scrubH = pres ? 40 : $('#scrub').offsetHeight;
     connH = Math.round(Math.max(96, Math.min(128, vh * 0.14)));
     connTop = vh - scrubH - connH - 4;
-    roadY0 = Math.round(LC.bottom + Math.max(92, Math.min(120, vh * 0.135)));
+    roadY0 = Math.round(LC.bottom + (pres ? Math.max(70, Math.min(96, vh * 0.1)) : Math.max(80, Math.min(120, vh * 0.125))));
     FORK_H = 64;
     const band = $('#connband'); band.style.top = connTop + 'px'; band.style.height = connH + 'px';
-    charX = Math.round(vw * 0.36);
+    charX = Math.round(vw * (pres ? 0.5 : 0.36));
     document.body.style.height = Math.round((N - 1) * GAP * SK + vh) + 'px';
     const PAD = 2200, W = X(N - 1) + PAD * 2;
     const svg = $('#worldSvg');
@@ -271,25 +330,31 @@
     let h = '<g>' + '<path class="road-base" d="' + road + '"/><path class="road-top" d="' + road + '"/><path class="road-dash" d="' + road + '"/>' +
       '<path id="roadDone" class="road-done" d="' + road + '"/>' + '</g><g transform="translate(' + PAD + ',0)">' +
       forkSVG();
-    S.forEach(function (s, i) { h += '<circle class="ctick" cx="' + X(i) + '" cy="' + (connTop + 10) + '" r="3.5" fill="' + mainColor(s) + '"/>'; });
+    S.forEach(function (s, i) { h += '<circle class="ctick" data-i="' + i + '" cx="' + X(i) + '" cy="' + (connTop + 10) + '" r="3.5" fill="' + mainColor(s) + '"/>'; });
     LINKS.forEach(function (l) { h += '<path class="arc' + (l.main ? ' main' : '') + '" data-k="' + l.k + '" d="' + arcGeom(l).d + '"/>'; });
     svg.innerHTML = h + '</g>';
     const done = $('#roadDone'); const len = done.getTotalLength(); done.style.strokeDasharray = len; done.dataset.len = len; done.dataset.pad = PAD;
     $('#nodes').innerHTML = S.map(function (s, i) {
-      const c = mainColor(s), ly = s.finale ? 'star' : L.layers[s.layers[0]].icon;
+      const c = mainColor(s), ly = iconOf(s);
       return '<div class="node' + (s.layers.length > 1 ? ' multi' : '') + (s.finale ? ' finale' : '') + '" data-i="' + i + '" style="--c:' + c + ';left:' + X(i) + 'px;top:' + (Y(X(i)) - (s.fork ? FORK_H : 0)) + 'px">' + A.icon(ly, 16) + '</div>';
     }).join('');
     $('#cards').innerHTML = S.map(function (s, i) {
-      const w = s.finale ? Math.round(Math.min(680, vw * 0.55)) : 330;
-      return '<article class="card' + (s.finale ? ' finale' : '') + '" data-i="' + i + '" style="--c:' + mainColor(s) + ';left:' + (X(i) - (s.finale ? 200 : w / 2)) + 'px;top:' + (Y(X(i)) + (s.finale ? 28 : 40)) + 'px' + (s.finale ? ';width:' + w + 'px' : '') + '">' + cardInner(s, i) + '</article>';
+      const w = cardW(s);
+      const left = s.rules ? X(i) - charX + (vw - w) / 2 : pres ? X(i) - w / 2 : X(i) - (s.finale ? 200 : w / 2);
+      return '<article class="card' + (s.finale ? ' finale' : '') + (s.rules ? ' rules-card' : '') + '" data-i="' + i + '" style="--c:' + mainColor(s) + ';left:' + left + 'px;top:' + (Y(X(i)) + (s.finale ? 28 : 40)) + 'px;width:' + w + 'px">' + cardInner(s, i) + '</article>';
     }).join('');
-    { const lim = connTop - 26;
-      document.querySelectorAll('#cards .card').forEach(function (c) { c.classList.add('act'); c.classList.toggle('tight', c.offsetTop + c.offsetHeight > lim); c.style.maxHeight = (lim - c.offsetTop) + 'px'; c.classList.remove('act'); }); }
+    { const lim0 = connTop - 26, limEnd = vh - (pres ? 40 : $('#scrub').offsetHeight) - 14;
+      document.querySelectorAll('#cards .card').forEach(function (c) { const lim = S[+c.dataset.i].rules ? limEnd : lim0; c.classList.add('act'); c.classList.toggle('tight', c.offsetTop + c.offsetHeight > lim); c.style.maxHeight = (lim - c.offsetTop) + 'px'; c.classList.remove('act'); }); }
     $('#linkLabels').innerHTML = LINKS.filter(function (l) { return l.label; }).map(function (l) {
       return '<div class="llabel' + (l.main ? ' main' : '') + '" data-k="' + l.k + '"><div class="lh">' + A.icon('link', 14) + l.label + '</div><div class="lt">' + l.text + '</div></div>';
     }).join('');
     document.querySelectorAll('.node').forEach(function (n) { n.addEventListener('click', function () { goTo(+n.dataset.i); }); });
     applyLayers(); lastActive = -1;
+  }
+  function cardW(s) {
+    if (s.rules) return Math.round(Math.min(pres ? 1400 : 1080, vw * (pres ? 0.8 : 0.74)));
+    if (pres) return Math.round(s.finale ? Math.min(1100, vw * 0.7) : Math.min(1100, vw * 0.6));
+    return s.finale ? Math.round(Math.min(680, vw * 0.55)) : 356;
   }
   function l2main(el) { const l = LINKS[+el.dataset.k]; return !!(l && l.main); }
   function frameDesktop(f) {
@@ -308,7 +373,7 @@
       if (l.group) chain = LINKS.filter(function (x) { return x.group === l.group; });
       const xa = X(chain[0].ia), xb = X(chain[chain.length - 1].ib);
       el._show = false;
-      if (xb < visL + 40 || xa > visR - 40) { el.style.opacity = 0; return; }
+      if (xb < visL + 40 || xa > visR - 40 || !linkInFilter(l)) { el.style.opacity = 0; return; }
       const tx = Math.max(Math.max(xa, visL + 170), Math.min((xa + xb) / 2, Math.min(xb, visR - 170)));
       let seg = chain.find(function (c) { return X(c.ia) <= tx && X(c.ib) >= tx; }) || chain[0];
       const gg = arcGeom(seg);
@@ -353,8 +418,9 @@
     const hudH = $('#hud').offsetHeight + LC.h; document.documentElement.style.setProperty('--hudH', hudH + 'px');
     const v = $('#vlist');
     v.innerHTML = '<svg id="vsvg"></svg>' + S.map(function (s, i) {
-      return '<article class="vcard' + (s.finale ? ' finale' : '') + '" data-i="' + i + '" style="--c:' + mainColor(s) + '"><div class="vnode">' + A.icon(s.finale ? 'star' : L.layers[s.layers[0]].icon, 14) + '</div>' + cardInner(s, i) + '</article>';
+      return '<article class="vcard' + (s.finale ? ' finale' : '') + (s.rules ? ' rules-card' : '') + '" data-i="' + i + '" style="--c:' + mainColor(s) + '"><div class="vnode">' + A.icon(iconOf(s), 14) + '</div>' + cardInner(s, i) + '</article>';
     }).join('');
+    v.insertAdjacentHTML('afterbegin', '<div class="vlegend">' + legendHTML() + '</div>');
     if (!$('#vchar')) { const c = document.createElement('div'); c.id = 'vchar'; c.innerHTML = '<div class="fig-wrap"></div>'; document.body.appendChild(c); lastStage = null; }
     requestAnimationFrame(drawVRoad);
     applyLayers(); lastActive = -1;
@@ -363,10 +429,10 @@
     const v = $('#vlist'), svg = $('#vsvg'), H = v.scrollHeight;
     svg.setAttribute('height', H); svg.style.height = H + 'px';
     const cards = v.querySelectorAll('.vcard');
-    const ys = Array.prototype.map.call(cards, function (c) { return c.offsetTop + 30; });
+    const ys = Array.prototype.map.call(cards, function (c) { return c.offsetParent ? c.offsetTop + 30 : -1; });
     const RX = 39;
     let h = '<path d="M' + RX + ' 0 V' + H + '" stroke="#8a7d6a" stroke-width="16" stroke-linecap="round" opacity=".85"/><path d="M' + RX + ' 0 V' + H + '" stroke="#F6E7C4" stroke-width="2" stroke-dasharray="10 10"/>';
-    if (FI >= 0) { const fy = ys[FI], a = fy - 150, b = fy + 150;
+    if (FI >= 0 && ys[FI] > 0) { const fy = ys[FI], a = fy - 150, b = fy + 150;
       const fd = 'M' + RX + ' ' + a + 'C' + (RX + 30) + ' ' + (a + 70) + ' ' + (RX + 30) + ' ' + (b - 70) + ' ' + RX + ' ' + b;
       h += '<path d="' + fd + '" stroke="#3b3236" stroke-width="12" fill="none" stroke-linecap="round"/><path d="' + fd + '" stroke="#C0504D" stroke-width="2" fill="none" stroke-dasharray="6 8"/>'; }
     if (false) LINKS.forEach(function (l) {
@@ -378,14 +444,19 @@
   function frameMobile() {
     const mid = window.scrollY + window.innerHeight * 0.52;
     const cards = document.querySelectorAll('.vcard'); let best = 0, bd = 1e9;
-    if (window.scrollY < 60) return 0;
-    cards.forEach(function (c, i) { const d = Math.abs(c.offsetTop + 30 - mid); if (d < bd) { bd = d; best = i; } });
+    if (window.scrollY < 60) { let k = 0; while (k < N - 1 && !inFilter(k)) k++; return k; }
+    cards.forEach(function (c, i) { if (!c.offsetParent) return; const d = Math.abs(c.offsetTop + 30 - mid); if (d < bd) { bd = d; best = i; } });
     return best;
   }
 
   /* ---------- активная станция ---------- */
   function setActive(i) {
     if (i === lastActive) return; lastActive = i;
+    document.body.classList.toggle('at-rules', !!S[i].rules);
+    document.querySelectorAll('#chap li[data-i]').forEach(function (li) { li.classList.toggle('cur', +li.dataset.i === i); });
+    const pc = $('#presCount'); if (pc) pc.textContent = (i + 1) + ' / ' + N;
+    const pb = $('#presBar'); if (pb) pb.style.width = (100 * i / (N - 1)) + '%';
+    if ((pres || S[i].rules) && !mobile()) fitCard(i);
     document.querySelectorAll('.card,.vcard').forEach(function (c) { c.classList.toggle('act', +c.dataset.i === i); });
     document.querySelectorAll('.node').forEach(function (c) { c.classList.toggle('act', +c.dataset.i === i); });
     const ls = linksFor(i).map(function (l) { return l.k; });
@@ -394,11 +465,50 @@
       const k = +a.dataset.k, l = LINKS[k];
       const hot = ls.indexOf(k) >= 0 || (l.group && groups.indexOf(l.group) >= 0);
       a.classList.toggle('hot', hot); a.classList.toggle('dim', ls.length > 0 && !hot);
+      a.classList.toggle('f-off', !linkInFilter(l));
     });
   }
   function applyLayers() {
-    document.querySelectorAll('.card,.vcard,.node').forEach(function (c) { c.classList.toggle('layer-off', layerOff(S[+c.dataset.i])); });
-    scrub.querySelectorAll('.sdot').forEach(function (d) { d.style.opacity = layerOff(S[+d.dataset.i]) ? .15 : 1; });
+    document.querySelectorAll('.card,.node').forEach(function (c) { c.classList.toggle('layer-off', !inFilter(+c.dataset.i)); });
+    document.querySelectorAll('.vcard').forEach(function (c) { c.classList.toggle('f-hide', !inFilter(+c.dataset.i)); });
+    document.querySelectorAll('.ctick').forEach(function (c) { c.style.opacity = inFilter(+c.dataset.i) ? 1 : .15; });
+    scrub.querySelectorAll('.sdot').forEach(function (d) { d.style.opacity = inFilter(+d.dataset.i) ? 1 : .15; });
+    document.querySelectorAll('.arc,.sarc').forEach(function (a) { a.classList.toggle('f-off', !linkInFilter(LINKS[+a.dataset.k])); });
+    document.querySelectorAll('#chap li[data-i]').forEach(function (li) { li.classList.toggle('f-out', !inFilter(+li.dataset.i)); });
+    lastActive = -1;
+  }
+  function legendHTML() { return Object.keys(L.kinds).map(function (k) { return '<span style="--c:' + L.kinds[k].color + '"><i></i>' + L.kinds[k].name + '</span>'; }).join(''); }
+  /* режим презентации: подгоняем размер текста активной карточки */
+  function fitCard(i) {
+    const c = document.querySelector('#cards .card[data-i="' + i + '"]'); if (!c) return;
+    const sizes = S[i].rules ? [1.8, 1.65, 1.5, 1.38, 1.26, 1.15, 1.05, 1, .92, .85] : [2, 1.85, 1.7, 1.56, 1.44, 1.32, 1.2, 1.1, 1, .92];
+    for (let k = 0; k < sizes.length; k++) { c.style.setProperty('--fz', sizes[k]); if (c.scrollHeight <= c.clientHeight + 1) break; }
+  }
+  function setPres(on) {
+    pres = !!on; document.body.classList.toggle('pres', pres);
+    $('#presBtn').setAttribute('aria-pressed', pres);
+    $('#intro').classList.add('hide');
+    const keep = curIdx();
+    build(); lastActive = -1;
+    setTimeout(function () { window.scrollTo(0, keep * maxScroll() / (N - 1)); fTarget = fCur = keep; }, 30);
+  }
+  /* главы */
+  function buildChapters() {
+    let h = '<div class="chap-head"><b>Главы</b><button id="chapClose" aria-label="Закрыть">✕</button></div><div class="chap-legend">' + legendHTML() + '</div><ol>';
+    S.forEach(function (s, i) {
+      const ch = (L.chapters || {})[s.id]; if (ch) h += '<li class="chap-t">' + ch + '</li>';
+      h += '<li data-i="' + i + '"><i style="--c:' + mainColor(s) + '"></i><span class="cy">' + (s.finale ? 'сейчас' : Math.floor(s.y)) + '</span><span class="ct">' + s.title + '</span></li>';
+    });
+    $('#chap').innerHTML = h + '</ol>';
+    $('#chap').addEventListener('click', function (e) {
+      if (e.target.closest('#chapClose')) { toggleChapters(false); return; }
+      const li = e.target.closest('li[data-i]'); if (!li) return;
+      toggleChapters(false); goTo(+li.dataset.i);
+    });
+  }
+  function toggleChapters(on) {
+    document.body.classList.toggle('chap-open', on);
+    if (on) { const cur = document.querySelector('#chap li.cur'); if (cur) cur.scrollIntoView({ block: 'center' }); }
   }
 
   /* ---------- перетаскивание человечка и ручки ---------- */
@@ -439,12 +549,19 @@
   }
   function build() { buildScrub(); if (mobile()) buildMobile(); else buildDesktop(); lastStage = null; lastEra && sceneEls[lastEra].classList.remove('on'); lastEra = null; }
   let rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(build, 150); });
+  buildChapters();
+  $('#chapBtn').addEventListener('click', function () { toggleChapters(!document.body.classList.contains('chap-open')); });
+  $('#chapShade').addEventListener('click', function () { toggleChapters(false); });
+  $('#presBtn').addEventListener('click', function () { setPres(!pres); });
+  $('#presExit').addEventListener('click', function () { setPres(false); });
+  $('#legend').innerHTML = legendHTML();
   build(); requestAnimationFrame(loop);
+  if (/[?&]pres/.test(location.search) && !mobile()) setTimeout(function () { const mm = location.search.match(/[?&]at=([\w]+)/); if (mm) { navTo = /^\d+$/.test(mm[1]) ? +mm[1] : idx[mm[1]]; navT = Date.now(); } setPres(true); }, 20);
 
   $('#go').addEventListener('click', function () { $('#intro').classList.add('hide'); });
   window.addEventListener('wheel', function () { $('#intro').classList.add('hide'); }, { passive: true, once: true });
   if (/[?&]nointro/.test(location.search)) $('#intro').classList.add('hide');
   const m = location.search.match(/[?&]at=([\w]+)/);
-  if (m) setTimeout(function () { const i = /^\d+$/.test(m[1]) ? +m[1] : idx[m[1]]; if (mobile()) { const el = document.querySelectorAll('.vcard')[i]; window.scrollTo(0, el.offsetTop - innerHeight * 0.42); } else window.scrollTo(0, i * maxScroll() / (N - 1)); }, 60);
+  if (m) setTimeout(function () { navTo = -1; const i = /^\d+$/.test(m[1]) ? +m[1] : idx[m[1]]; if (mobile()) { const el = document.querySelectorAll('.vcard')[i]; window.scrollTo(0, el.offsetTop - innerHeight * 0.42); } else window.scrollTo(0, i * maxScroll() / (N - 1)); }, 60);
   window.__LIFE_READY = true;
 })();
