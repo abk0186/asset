@@ -156,7 +156,7 @@
     if (s.rules) {
       return '<div class="rules-wrap"><div class="rules-main"><div class="y">' + s.year + '</div><h3>' + s.title + '</h3><ol class="rules">' +
         s.items.map(function (r) { return '<li>' + r + '</li>'; }).join('') + '</ol></div>' +
-        '<div class="qr-box"><img src="' + s.qr + '" alt="QR-код: abk0186.github.io/asset" width="180" height="180"><div class="qr-cap">' + s.qrCaption + '</div><div class="qr-url">abk0186.github.io/asset</div></div></div>' +
+        '<div class="qr-pair">' + s.qrs.map(function (q) { return '<a class="qr-box" href="' + q.url + '" target="_blank" rel="noopener"><img src="' + q.src + '" alt="QR-код: ' + q.cap + '" width="180" height="180"><div class="qr-cap">' + q.cap + '</div></a>'; }).join('') + '</div></div>' +
         '<button class="again" data-go="0">↺ Пройти путь сначала</button>';
     }
     if (s.finale) {
@@ -165,7 +165,7 @@
     }
     return logosHTML(s) + '<div class="y">' + s.year + '</div><h3>' + s.title + '</h3><p>' + textHTML(s) + '</p>' +
       (s.placeUnsure ? '<div class="unsure">Город для этой станции нужно уточнить.</div>' : '') +
-      (s.lessonLine ? '<div class="lesson-line"><b>Урок:</b> ' + s.lessonLine + '</div>' : '') +
+      (s.lessonLine ? [].concat(s.lessonLine).map(function (t) { return '<div class="lesson-line"><b>Урок:</b> ' + t + '</div>'; }).join('') : '') +
       (s.fork ? forkMini() : '') + (s.hormone ? hormoneHTML(s.hormone) : '') +
       tagsHTML(s) + linksHTML(i);
   }
@@ -344,7 +344,9 @@
       return '<article class="card' + (s.finale ? ' finale' : '') + (s.rules ? ' rules-card' : '') + '" data-i="' + i + '" style="--c:' + mainColor(s) + ';left:' + left + 'px;top:' + (Y(X(i)) + (s.finale ? 28 : 40)) + 'px;width:' + w + 'px">' + cardInner(s, i) + '</article>';
     }).join('');
     { const lim0 = connTop - 26, limEnd = vh - (pres ? 40 : $('#scrub').offsetHeight) - 14;
-      document.querySelectorAll('#cards .card').forEach(function (c) { const lim = S[+c.dataset.i].rules ? limEnd : lim0; c.classList.add('act'); c.classList.toggle('tight', c.offsetTop + c.offsetHeight > lim); c.style.maxHeight = (lim - c.offsetTop) + 'px'; c.classList.remove('act'); }); }
+      document.querySelectorAll('#cards .card').forEach(function (c) { const s = S[+c.dataset.i], lim = s.rules ? limEnd : lim0;
+        c._base = { left: parseFloat(c.style.left), top: c.offsetTop, w: parseFloat(c.style.width), lim: lim, x: X(+c.dataset.i) };
+        c.style.maxHeight = (lim - c.offsetTop) + 'px'; c.classList.toggle('preview-cut', c.scrollHeight > c.clientHeight + 1); }); }
     $('#linkLabels').innerHTML = LINKS.filter(function (l) { return l.label; }).map(function (l) {
       return '<div class="llabel' + (l.main ? ' main' : '') + '" data-k="' + l.k + '"><div class="lh">' + A.icon('link', 14) + l.label + '</div><div class="lt">' + l.text + '</div></div>';
     }).join('');
@@ -456,8 +458,8 @@
     document.querySelectorAll('#chap li[data-i]').forEach(function (li) { li.classList.toggle('cur', +li.dataset.i === i); });
     const pc = $('#presCount'); if (pc) pc.textContent = (i + 1) + ' / ' + N;
     const pb = $('#presBar'); if (pb) pb.style.width = (100 * i / (N - 1)) + '%';
-    if ((pres || S[i].rules) && !mobile()) fitCard(i);
-    document.querySelectorAll('.card,.vcard').forEach(function (c) { c.classList.toggle('act', +c.dataset.i === i); });
+    document.querySelectorAll('.card,.vcard').forEach(function (c) { const on = +c.dataset.i === i; if (!on && c.classList.contains('act') && c.classList.contains('card')) unfitCard(c); c.classList.toggle('act', on); });
+    if (!mobile()) { fitCard(i); const ac = document.querySelector('#cards .card.act'); $('#cards').classList.toggle('wide-act', !!ac && ac._base && parseFloat(ac.style.width) > ac._base.w + 20); }
     document.querySelectorAll('.node').forEach(function (c) { c.classList.toggle('act', +c.dataset.i === i); });
     const ls = linksFor(i).map(function (l) { return l.k; });
     const groups = linksFor(i).map(function (l) { return l.group; }).filter(Boolean);
@@ -480,9 +482,35 @@
   function legendHTML() { return Object.keys(L.kinds).map(function (k) { return '<span style="--c:' + L.kinds[k].color + '"><i></i>' + L.kinds[k].name + '</span>'; }).join(''); }
   /* режим презентации: подгоняем размер текста активной карточки */
   function fitCard(i) {
-    const c = document.querySelector('#cards .card[data-i="' + i + '"]'); if (!c) return;
-    const sizes = S[i].rules ? [1.8, 1.65, 1.5, 1.38, 1.26, 1.15, 1.05, 1, .92, .85] : [2, 1.85, 1.7, 1.56, 1.44, 1.32, 1.2, 1.1, 1, .92];
-    for (let k = 0; k < sizes.length; k++) { c.style.setProperty('--fz', sizes[k]); if (c.scrollHeight <= c.clientHeight + 1) break; }
+    const c = document.querySelector('#cards .card[data-i="' + i + '"]'); if (!c || !c._base) return;
+    const s = S[i], b = c._base;
+    const fits = function () { return c.scrollHeight <= c.clientHeight + 1; };
+    const hasSpark = !!c.querySelector('.spark');
+    const place = function (w, fz, tight, ext, cols) {
+      c.classList.toggle('cols', !!cols);
+      const left = s.rules ? b.left - (w - b.w) / 2 : (s.finale && !pres) ? b.left : b.x - w / 2;
+      c.style.width = w + 'px'; c.style.left = left + 'px'; c.style.setProperty('--fz', fz);
+      c.classList.toggle('tight', !!tight); c.classList.toggle('ext', !!ext);
+      const lim = ext ? vh - (pres ? 40 : $('#scrub').offsetHeight) - 8 : b.lim;
+      c.style.maxHeight = (lim - b.top) + 'px';
+      return fits();
+    };
+    if (s.rules) { const sz = [1.8, 1.65, 1.5, 1.38, 1.26, 1.15, 1.05, 1, .92, .85, .78]; for (let k = 0; k < sz.length; k++) if (place(b.w, sz[k], false, false)) return; return; }
+    const cx = pres ? vw / 2 : charX;
+    const wMax = Math.max(b.w, Math.min(pres ? vw - 40 : 2 * cx - 16, (s.finale && !pres) ? vw - charX + 192 : 1e9));
+    const ws = [b.w]; [440, 520, 600, 680, 760, 860, 980, 1100, 1250].forEach(function (w) { if (w > b.w && w <= wMax) ws.push(w); });
+    const fzs = pres ? [2, 1.85, 1.7, 1.56, 1.44, 1.32, 1.2, 1.1, 1, .92, .85] : [1, .94, .88];
+    const tights = pres ? [true] : [false, true];
+    if (pres) { for (let f = 0; f < fzs.length; f++) for (let k = 0; k < ws.length; k++) { if (fzs[f] > 1.3 && ws[k] > b.w) continue; if (place(ws[k], fzs[f], true, false)) return; if (hasSpark && ws[k] >= 600 && place(ws[k], fzs[f], true, false, true)) return; } }
+    else { for (let t = 0; t < tights.length; t++) for (let f = 0; f < fzs.length; f++) for (let k = 0; k < ws.length; k++) { if (place(ws[k], fzs[f], tights[t], false)) return; if (hasSpark && ws[k] >= 600 && place(ws[k], fzs[f], tights[t], false, true)) return; } }
+    /* крайний случай: разрешаем карточке зайти на полосу связей */
+    const last = [fzs[fzs.length - 1], .82, .76];
+    for (let f = 0; f < last.length; f++) if (place(ws[ws.length - 1], last[f], true, true, hasSpark && ws[ws.length - 1] >= 600)) return;
+  }
+  function unfitCard(c) {
+    const b = c._base; if (!b) return;
+    c.style.width = b.w + 'px'; c.style.left = b.left + 'px'; c.style.removeProperty('--fz'); c.style.maxHeight = (b.lim - b.top) + 'px';
+    c.classList.remove('tight', 'ext', 'cols');
   }
   function setPres(on) {
     pres = !!on; document.body.classList.toggle('pres', pres);
@@ -563,5 +591,6 @@
   if (/[?&]nointro/.test(location.search)) $('#intro').classList.add('hide');
   const m = location.search.match(/[?&]at=([\w]+)/);
   if (m) setTimeout(function () { navTo = -1; const i = /^\d+$/.test(m[1]) ? +m[1] : idx[m[1]]; if (mobile()) { const el = document.querySelectorAll('.vcard')[i]; window.scrollTo(0, el.offsetTop - innerHeight * 0.42); } else window.scrollTo(0, i * maxScroll() / (N - 1)); }, 60);
+  window.__LIFE_JUMP = function (i) { navTo = -1; if (mobile()) { const el = document.querySelectorAll('.vcard')[i]; window.scrollTo(0, el.offsetTop - innerHeight * 0.42); } else { window.scrollTo(0, i * maxScroll() / (N - 1)); fTarget = fCur = i; } };
   window.__LIFE_READY = true;
 })();
