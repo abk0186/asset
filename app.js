@@ -122,6 +122,7 @@
     let h = '';
     if (s.logos) h += '<div class="logos">' + s.logos.map(function (k) { const g = L.logos[k]; return '<div class="logo" style="background:' + g.bg + '" title="' + g.name + '"><img src="' + g.src + '" alt="' + g.name + '"></div>'; }).join('') + '</div>';
     if (s.badge) h += '<div class="badge">' + s.badge + '</div>';
+    if (s.fork && s.title !== 'Поворот не туда') h += '<div class="wt-pill">↯ Поворот не туда</div>';
     return h;
   }
   function linksFor(i) { return LINKS.filter(function (l) { return (l.ia === i || l.ib === i); }); }
@@ -298,16 +299,18 @@
     return { xa: xa, xb: xb, y0: y0, h: Math.min(h, hmax), d: 'M' + xa + ' ' + y0 + 'C' + xa + ' ' + (y0 + Math.min(h, hmax)) + ' ' + xb + ' ' + (y0 + Math.min(h, hmax)) + ' ' + xb + ' ' + y0 };
   }
   function bez(g, t) { const u = 1 - t; return { x: u * u * u * g.xa + 3 * u * u * t * g.xa + 3 * u * t * t * g.xb + t * t * t * g.xb, y: g.y0 + 3 * u * t * g.h }; }
-  const FI = S.findIndex(function (s) { return s.fork; });
+  /* «поворот не туда»: может быть несколько станций */
+  const FIS = S.map(function (s, i) { return s.fork ? i : -1; }).filter(function (i) { return i >= 0; });
   let FORK_H = 60;
   function forkOff(x) {
-    if (FI < 0 || mobile()) return 0;
-    const xs = X(FI) - 0.85 * GAP, xe = X(FI) + 0.85 * GAP;
-    if (x <= xs || x >= xe) return 0;
-    const t = (x - xs) / (xe - xs); return FORK_H * (1 - Math.cos(2 * Math.PI * t)) / 2;
+    if (!FIS.length || mobile()) return 0;
+    let m = 0;
+    FIS.forEach(function (FI) { const xs = X(FI) - 0.85 * GAP, xe = X(FI) + 0.85 * GAP;
+      if (x > xs && x < xe) { const t = (x - xs) / (xe - xs); m = Math.max(m, FORK_H * (1 - Math.cos(2 * Math.PI * t)) / 2); } });
+    return m;
   }
-  function forkSVG() {
-    if (FI < 0) return '';
+  function forkSVG() { return FIS.map(forkOne).join(''); }
+  function forkOne(FI) {
     const xs = X(FI) - 0.85 * GAP, xe = X(FI) + 0.85 * GAP; let pts = [];
     for (let x = xs; x <= xe + 0.1; x += 12) pts.push(x.toFixed(1) + ',' + (Y(x) - forkOff(x)).toFixed(1));
     const d = 'M' + pts.join(' L');
@@ -438,9 +441,9 @@
     const ys = Array.prototype.map.call(cards, function (c) { return c.offsetParent ? c.offsetTop + 30 : -1; });
     const RX = 39;
     let h = '<path d="M' + RX + ' 0 V' + H + '" stroke="#8a7d6a" stroke-width="16" stroke-linecap="round" opacity=".85"/><path d="M' + RX + ' 0 V' + H + '" stroke="#F6E7C4" stroke-width="2" stroke-dasharray="10 10"/>';
-    if (FI >= 0 && ys[FI] > 0) { const fy = ys[FI], a = fy - 150, b = fy + 150;
+    FIS.forEach(function (FI) { if (!(ys[FI] > 0)) return; const fy = ys[FI], a = fy - 150, b = fy + 150;
       const fd = 'M' + RX + ' ' + a + 'C' + (RX + 30) + ' ' + (a + 70) + ' ' + (RX + 30) + ' ' + (b - 70) + ' ' + RX + ' ' + b;
-      h += '<path d="' + fd + '" stroke="#3b3236" stroke-width="12" fill="none" stroke-linecap="round"/><path d="' + fd + '" stroke="#C0504D" stroke-width="2" fill="none" stroke-dasharray="6 8"/>'; }
+      h += '<path d="' + fd + '" stroke="#3b3236" stroke-width="12" fill="none" stroke-linecap="round"/><path d="' + fd + '" stroke="#C0504D" stroke-width="2" fill="none" stroke-dasharray="6 8"/>'; });
     if (false) LINKS.forEach(function (l) {
       const a = ys[l.ia], b = ys[l.ib], bulge = Math.max(4, RX - 12 - Math.min(26, (b - a) / 160));
       h += '<path class="arc" data-k="' + l.k + '" d="M' + (RX - 10) + ' ' + a + 'C' + (RX - 10 - bulge * 1.6) + ' ' + a + ' ' + (RX - 10 - bulge * 1.6) + ' ' + b + ' ' + (RX - 10) + ' ' + b + '" style="stroke-width:2"/>';
