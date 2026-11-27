@@ -165,7 +165,7 @@
     }
     if (s.finale) {
       return '<div class="y">' + s.year + '</div><h3>' + s.title + '</h3>' +
-        '<p>' + s.text + '</p><p>' + s.text2 + '</p><p class="takeaway">' + s.takeaway + '</p><div class="dirs">' + s.directions.map(function (d) { return '<span>' + d + '</span>'; }).join('') + '<button class="again" data-go="0">↺ Пройти путь сначала</button></div>';
+        '<p>' + s.text + '</p><p>' + s.text2 + '</p><p class="takeaway">' + s.takeaway + '</p><div class="dirs">' + s.directions.map(function (d) { const g = (s.dirGo || {})[d]; return g != null && idx[g] != null ? '<button class="dir" data-go="' + idx[g] + '">' + d + ' →</button>' : '<span>' + d + '</span>'; }).join('') + '<button class="again" data-go="0">↺ Пройти путь сначала</button></div>';
     }
     return logosHTML(s) + '<div class="y">' + s.year + '</div><h3>' + s.title + '</h3><p>' + textHTML(s) + '</p>' +
       (s.placeUnsure ? '<div class="unsure">Город для этой станции нужно уточнить.</div>' : '') +
