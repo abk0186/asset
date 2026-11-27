@@ -6,7 +6,7 @@
   const LINKS = L.links.map(function (l, k) { return Object.assign({ k: k }, l, { ia: idx[l.a], ib: idx[l.b] }); });
   const hidden = {};
   const $ = function (q) { return document.querySelector(q); };
-  const mainColor = function (s) { return s.finale ? '#5A4E8E' : L.layers[s.layers[0]].color; };
+  const mainColor = function (s) { return s.finale ? '#5A4E8E' : s.shock ? '#9B1C1C' : L.layers[s.layers[0]].color; };
   const mobile = function () { return window.innerWidth < 900; };
 
   /* ---------- благосостояние (качественная кривая) ---------- */
@@ -91,6 +91,11 @@
       return '<div class="lk" title="' + linkText(l) + '">' + A.icon('link', 14) + '<span><b>' + linkLabel(l) + '</b></span><button data-go="' + other + '">' + (other > i ? '→ ' : '← ') + o.year.replace(/^.* (\d{4})$/, '$1') + '</button></div>';
     }).join('') + '</div>';
   }
+  function forkMini() {
+    return '<svg class="fork-mini" viewBox="0 0 280 70" aria-hidden="true"><path d="M0 52H280" stroke="#8a7d6a" stroke-width="12"/><path d="M0 52H280" stroke="#F6E7C4" stroke-width="2" stroke-dasharray="10 10"/>' +
+      '<path d="M50 52C90 52 100 14 140 14S190 52 230 52" stroke="#3b3236" stroke-width="10" fill="none"/><path d="M50 52C90 52 100 14 140 14S190 52 230 52" stroke="#C0504D" stroke-width="2" fill="none" stroke-dasharray="5 6"/>' +
+      '<text x="140" y="8" text-anchor="middle" class="fm-t">поворот не туда</text><text x="278" y="68" text-anchor="end" class="fm-t ok">назад на дорогу</text></svg>';
+  }
   function cardInner(s, i) {
     if (s.finale) {
       return '<div class="draft">скоро дополню</div><div class="y">' + s.year + '</div><h3>' + s.title + '</h3>' +
@@ -100,7 +105,7 @@
     return logosHTML(s) + '<div class="y">' + s.year + '</div><h3>' + s.title + '</h3><p>' + s.text + '</p>' +
       (s.placeUnsure ? '<div class="unsure">Город для этой станции нужно уточнить.</div>' : '') +
       (s.lessonLine ? '<div class="lesson-line"><b>Урок:</b> ' + s.lessonLine + '</div>' : '') +
-      (s.id === 'bankrupt' ? sparkHTML() : '') + (s.hormone ? hormoneHTML(s.hormone) : '') +
+      (s.fork ? forkMini() : '') + (s.hormone ? hormoneHTML(s.hormone) : '') +
       '<div class="tags">' + s.layers.map(function (k) { const ly = L.layers[k]; return '<span class="tag" style="--c:' + ly.color + '">' + A.icon(ly.icon, 12) + ly.short + '</span>'; }).join('') + '</div>' +
       linksHTML(i);
   }
@@ -108,7 +113,17 @@
 
   /* ---------- сцены и HUD ---------- */
   const eras = Array.from(new Set(S.map(function (s) { return s.era; })));
-  $('#scenes').innerHTML = eras.map(A.sceneHTML).join('');
+  const PHOTO = { village: 'kordai', almaty: 'almaty', la: 'la', astana: 'astana', manchester: 'manchester', karaganda: 'karaganda', africa: 'africa', mecca: 'mecca', steppe: 'steppe', usa: 'usa', now: 'now' };
+  $('#scenes').innerHTML = eras.map(function (e) { return '<div class="scene photo" data-era="' + e + '"></div>'; }).join('');
+  { const cr = document.createElement('a'); cr.className = 'photo-credit'; cr.href = 'https://github.com/abk0186/asset/blob/main/CREDITS.md'; cr.target = '_blank'; cr.rel = 'noopener'; cr.textContent = 'Фото: Wikimedia Commons'; document.body.appendChild(cr); }
+  function ensureImg(era) {
+    const el = sceneEls[era]; if (!el || el.dataset.loaded) return;
+    el.dataset.loaded = 1;
+    const src = 'img/' + PHOTO[era] + (window.innerWidth < 900 ? '-m' : '') + '.webp';
+    const im = new Image(); im.decoding = 'async';
+    im.onload = function () { el.style.backgroundImage = 'url(' + src + ')'; el.classList.add('ready'); };
+    im.src = src;
+  }
   const sceneEls = {}; document.querySelectorAll('.scene').forEach(function (e) { sceneEls[e.dataset.era] = e; });
   $('#layers').innerHTML = Object.keys(L.layers).map(function (k) { const ly = L.layers[k]; return '<span class="chip" data-layer="' + k + '" style="--c:' + ly.color + '">' + A.icon(ly.icon, 15) + ly.name + '</span>'; }).join('');
   document.querySelectorAll('.chip').forEach(function (c) {
@@ -127,6 +142,7 @@
     $('#age').textContent = age + ' ' + plural(age);
     $('#place').textContent = L.places[s.place].name + (s.placeUnsure ? ' (?)' : '');
     if (s.era !== lastEra) { if (lastEra) sceneEls[lastEra].classList.remove('on'); sceneEls[s.era].classList.add('on'); lastEra = s.era; }
+    for (let k = Math.max(0, i - 1); k <= Math.min(N - 1, i + 3); k++) ensureImg(S[k].era);
     const st = A.stageFor(s);
     if (st !== lastStage) { document.querySelectorAll('.fig-wrap').forEach(function (w) { w.innerHTML = A.figure(st); }); lastStage = st; }
     return i;
@@ -189,6 +205,23 @@
     return { xa: xa, xb: xb, ya: ya, yb: yb, h: h, d: 'M' + xa + ' ' + (ya - 18) + 'C' + xa + ' ' + (ya - h) + ' ' + xb + ' ' + (yb - h) + ' ' + xb + ' ' + (yb - 18) };
   }
   function bez(g, t) { const u = 1 - t; return { x: u * u * u * g.xa + 3 * u * u * t * g.xa + 3 * u * t * t * g.xb + t * t * t * g.xb, y: u * u * u * (g.ya - 18) + 3 * u * u * t * (g.ya - g.h) + 3 * u * t * t * (g.yb - g.h) + t * t * t * (g.yb - 18) }; }
+  const FI = S.findIndex(function (s) { return s.fork; });
+  const FORK_H = 112;
+  function forkOff(x) {
+    if (FI < 0 || mobile()) return 0;
+    const xs = X(FI) - 0.85 * GAP, xe = X(FI) + 0.85 * GAP;
+    if (x <= xs || x >= xe) return 0;
+    const t = (x - xs) / (xe - xs); return FORK_H * (1 - Math.cos(2 * Math.PI * t)) / 2;
+  }
+  function forkSVG() {
+    if (FI < 0) return '';
+    const xs = X(FI) - 0.85 * GAP, xe = X(FI) + 0.85 * GAP; let pts = [];
+    for (let x = xs; x <= xe + 0.1; x += 12) pts.push(x.toFixed(1) + ',' + (Y(x) - forkOff(x)).toFixed(1));
+    const d = 'M' + pts.join(' L');
+    const sx = xs + 70, sy = Y(sx) - forkOff(sx);
+    return '<g class="fork"><path class="fork-base" d="' + d + '"/><path class="fork-top" d="' + d + '"/><path class="fork-dash" d="' + d + '"/>' +
+      '<g transform="translate(' + (sx - 18) + ',' + (sy - 74) + ')"><rect x="16" y="22" width="4" height="46" fill="#4a3b36"/><path d="M0 0H62L74 13L62 26H0z" fill="#7A2E2E"/><text x="8" y="17" class="fork-sign">не туда</text></g></g>';
+  }
   function buildDesktop() {
     vh = window.innerHeight; vw = window.innerWidth;
     roadY0 = Math.round(vh * 0.43);
@@ -201,16 +234,13 @@
     const road = 'M' + pts.join(' L');
     let h = '<g>' + '<path class="road-base" d="' + road + '"/><path class="road-top" d="' + road + '"/><path class="road-dash" d="' + road + '"/>' +
       '<path id="roadDone" class="road-done" d="' + road + '"/>' + '</g><g transform="translate(' + PAD + ',0)">' +
-      '<defs><linearGradient id="wgrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1F9E69" stop-opacity=".22"/><stop offset="1" stop-color="#1F9E69" stop-opacity="0"/></linearGradient></defs>' +
-      '<clipPath id="wclip"><rect id="wclipr" x="-' + PAD + '" y="0" width="' + PAD + '" height="' + vh + '"/></clipPath>' +
-      '<g clip-path="url(#wclip)">' + wealthSVG(function (f) { return f * GAP; }, WY, roadY0 - 34, 'big') + '</g>' +
-      '<g id="wtip"><circle r="7"/><text x="12" y="-10">благосостояние</text></g>';
+      forkSVG();
     LINKS.forEach(function (l) { h += '<path class="arc' + (l.main ? ' main' : '') + '" data-k="' + l.k + '" d="' + arcGeom(l).d + '"/>'; });
     svg.innerHTML = h + '</g>';
     const done = $('#roadDone'); const len = done.getTotalLength(); done.style.strokeDasharray = len; done.dataset.len = len; done.dataset.pad = PAD;
     $('#nodes').innerHTML = S.map(function (s, i) {
       const c = mainColor(s), ly = s.finale ? 'star' : L.layers[s.layers[0]].icon;
-      return '<div class="node' + (s.layers.length > 1 ? ' multi' : '') + (s.finale ? ' finale' : '') + '" data-i="' + i + '" style="--c:' + c + ';left:' + X(i) + 'px;top:' + Y(X(i)) + 'px">' + A.icon(ly, 16) + '</div>';
+      return '<div class="node' + (s.layers.length > 1 ? ' multi' : '') + (s.finale ? ' finale' : '') + '" data-i="' + i + '" style="--c:' + c + ';left:' + X(i) + 'px;top:' + (Y(X(i)) - (s.fork ? FORK_H : 0)) + 'px">' + A.icon(ly, 16) + '</div>';
     }).join('');
     $('#cards').innerHTML = S.map(function (s, i) {
       const w = s.finale ? 380 : 300;
@@ -228,7 +258,7 @@
   function frameDesktop(f) {
     const xc = f * GAP;
     $('#world').style.transform = 'translate3d(' + (charX - xc) + 'px,0,0)';
-    const ch = $('#char'); ch.style.left = charX + 'px'; ch.style.top = (Y(xc) + 8) + 'px';
+    const ch = $('#char'); ch.style.left = charX + 'px'; const fo = forkOff(xc); ch.style.top = (Y(xc) + 8 - fo) + 'px'; document.body.classList.toggle('wrong', fo > 25);
     const done = $('#roadDone'); const pad = +done.dataset.pad, len = +done.dataset.len;
     done.style.strokeDashoffset = len - (xc + pad) * 1.0006;
     const cr = document.getElementById('wclipr'); if (cr) cr.setAttribute('width', (2200 + xc).toFixed(1));
@@ -299,6 +329,9 @@
     const ys = Array.prototype.map.call(cards, function (c) { return c.offsetTop + 30; });
     const RX = 39;
     let h = '<path d="M' + RX + ' 0 V' + H + '" stroke="#8a7d6a" stroke-width="16" stroke-linecap="round" opacity=".85"/><path d="M' + RX + ' 0 V' + H + '" stroke="#F6E7C4" stroke-width="2" stroke-dasharray="10 10"/>';
+    if (FI >= 0) { const fy = ys[FI], a = fy - 150, b = fy + 150;
+      const fd = 'M' + RX + ' ' + a + 'C' + (RX + 30) + ' ' + (a + 70) + ' ' + (RX + 30) + ' ' + (b - 70) + ' ' + RX + ' ' + b;
+      h += '<path d="' + fd + '" stroke="#3b3236" stroke-width="12" fill="none" stroke-linecap="round"/><path d="' + fd + '" stroke="#C0504D" stroke-width="2" fill="none" stroke-dasharray="6 8"/>'; }
     LINKS.forEach(function (l) {
       const a = ys[l.ia], b = ys[l.ib], bulge = Math.max(4, RX - 12 - Math.min(26, (b - a) / 160));
       h += '<path class="arc" data-k="' + l.k + '" d="M' + (RX - 10) + ' ' + a + 'C' + (RX - 10 - bulge * 1.6) + ' ' + a + ' ' + (RX - 10 - bulge * 1.6) + ' ' + b + ' ' + (RX - 10) + ' ' + b + '" style="stroke-width:2"/>';
@@ -352,7 +385,7 @@
       const mx = Math.max(1, document.documentElement.scrollHeight - innerHeight);
       const pf = window.scrollY / mx;
       handle.style.left = (SX0 + (SX1 - SX0) * pf) + 'px';
-      fCur = i; setHUD(i);
+      fCur = i; setHUD(i); document.body.classList.toggle('wrong', !!S[i].fork);
       const vc = $('#vchar'); if (vc) { const mv = Math.abs(window.scrollY - prevF) > 0.5; vc.classList.toggle('walking', mv); prevF = window.scrollY; }
     } else {
       fromScroll();
