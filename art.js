@@ -31,6 +31,17 @@
     adult:   { scale: 1,    top: '#5B6B3C', bottom: '#2E3446', hair: '#1F140D', extra: '' },
     rider:   { scale: 1,    top: '#E2632B', bottom: '#30343F', hair: '#1F140D', extra: 'helmet' }
   };
+  /* нога: бедро (поворот в тазобедренном) → голень (колено) → стопа (голеностоп); носок смотрит вперёд */
+  function leg(side, x, c) {
+    return '<g class="pos pos-leg-' + side + '"><g class="leg leg-' + side + '"><rect x="' + x + '" y="72" width="7" height="22" rx="3.5" fill="' + c + '"/>' +
+      '<g class="shin"><rect x="' + x + '" y="89" width="7" height="20" rx="3.4" fill="' + c + '"/>' +
+      '<g class="foot"><rect x="' + (x - 1) + '" y="106" width="11.5" height="6" rx="3" fill="#2B2B2B"/></g></g></g></g>';
+  }
+  /* рука: плечо → предплечье (локоть) → кисть */
+  function arm(side, x, c, skin) {
+    return '<g class="pos pos-arm-' + side + '"><g class="arm arm-' + side + '"><rect x="' + x + '" y="40" width="6.5" height="17" rx="3.2" fill="' + c + '"/>' +
+      '<g class="fore"><rect x="' + x + '" y="53" width="6.5" height="16" rx="3.2" fill="' + c + '"/><circle cx="' + (x + 3.2) + '" cy="70" r="3.4" fill="' + skin + '"/></g></g></g>';
+  }
   function figure(stage) {
     const s = STAGE[stage] || STAGE.adult;
     const skin = '#EDC29A';
@@ -43,13 +54,11 @@
     return '<svg class="fig fig-' + stage + '" viewBox="0 0 60 120" width="60" height="120" style="--k:' + s.scale + '">' +
       '<ellipse cx="30" cy="117" rx="16" ry="3" fill="rgba(0,0,0,.18)"/>' +
       '<g class="fig-body">' +
-      '<g class="leg leg-l"><rect x="23" y="72" width="7" height="38" rx="3.5" fill="' + s.bottom + '"/><rect x="21" y="106" width="10" height="6" rx="3" fill="#2B2B2B"/></g>' +
-      '<g class="leg leg-r"><rect x="30" y="72" width="7" height="38" rx="3.5" fill="' + s.bottom + '"/><rect x="29" y="106" width="10" height="6" rx="3" fill="#2B2B2B"/></g>' +
+      leg('l', 23, s.bottom) + arm('l', 15, s.top, skin) + leg('r', 30, s.bottom) +
       extra.replace(/^<rect x="15"[^>]*>/, function (m) { return m; }) +
       '<rect x="20" y="38" width="20" height="38" rx="8" fill="' + s.top + '"/>' +
       (s.extra === 'tie' ? extra : '') +
-      '<g class="arm arm-l"><rect x="15" y="40" width="6.5" height="30" rx="3.2" fill="' + s.top + '"/><circle cx="18.2" cy="71" r="3.4" fill="' + skin + '"/></g>' +
-      '<g class="arm arm-r"><rect x="38.5" y="40" width="6.5" height="30" rx="3.2" fill="' + s.top + '"/><circle cx="41.8" cy="71" r="3.4" fill="' + skin + '"/></g>' +
+      arm('r', 38.5, s.top, skin) +
       '<rect x="27" y="33" width="6" height="7" fill="' + skin + '"/>' + head +
       '</g></svg>';
   }

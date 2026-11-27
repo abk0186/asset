@@ -92,16 +92,31 @@ body{background:#f3ead9;overflow-x:hidden}
 #char:active{cursor:grabbing}
 .fig-wrap{transform-origin:50% 100%;transition:transform .4s}
 .fig{display:block;transform:scale(var(--k));transform-origin:50% 100%;transition:transform .5s;overflow:visible}
-.fig .leg,.fig .arm{transform-box:view-box}
-.fig .leg-l,.fig .leg-r{transform-origin:30px 74px}
-.fig .arm-l{transform-origin:18px 42px}.fig .arm-r{transform-origin:42px 42px}
-.walking .leg-l{animation:swing .42s ease-in-out infinite alternate}
-.walking .leg-r{animation:swing .42s ease-in-out infinite alternate-reverse}
-.walking .arm-l{animation:swing .42s ease-in-out infinite alternate-reverse}
-.walking .arm-r{animation:swing .42s ease-in-out infinite alternate}
-.walking .fig-body{animation:bob .21s ease-in-out infinite alternate}
-@keyframes swing{from{transform:rotate(-16deg)}to{transform:rotate(16deg)}}
-@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-2px)}}
+/* человечек: реалистичный шаг — бедро, колено, стопа; руки с локтем; лёгкое покачивание корпуса */
+.fig .leg,.fig .shin,.fig .foot,.fig .arm,.fig .fore,.fig .fig-body{transform-box:view-box}
+.fig .leg-l{transform-origin:26.5px 75px}.fig .leg-r{transform-origin:33.5px 75px}
+.fig .leg-l .shin{transform-origin:26.5px 92px}.fig .leg-r .shin{transform-origin:33.5px 92px}
+.fig .leg-l .foot{transform-origin:26.5px 108px}.fig .leg-r .foot{transform-origin:33.5px 108px}
+.fig .arm-l{transform-origin:18.2px 42px}.fig .arm-r{transform-origin:41.8px 42px}
+.fig .arm-l .fore{transform-origin:18.2px 55px}.fig .arm-r .fore{transform-origin:41.8px 55px}
+.fig .leg,.fig .shin,.fig .foot,.fig .arm,.fig .fore{transition:transform .25s ease-out}
+.walking .leg,.walking .shin,.walking .foot,.walking .arm,.walking .fore{transition:none;animation-duration:.8s;animation-iteration-count:infinite;animation-timing-function:linear}
+.walking .leg{animation-name:w-hip}.walking .shin{animation-name:w-knee}.walking .foot{animation-name:w-ankle}
+.walking .arm{animation-name:w-shoulder}.walking .fore{animation-name:w-elbow}
+.walking .leg-r,.walking .leg-r .shin,.walking .leg-r .foot,.walking .arm-r,.walking .arm-r .fore{animation-delay:-.4s}
+.walking .fig-body{animation:w-bob .4s linear infinite}
+@keyframes w-hip{0%{transform:rotate(-24deg)}15%{transform:rotate(-17deg)}40%{transform:rotate(0)}55%{transform:rotate(14deg)}62%{transform:rotate(19deg)}72%{transform:rotate(8deg)}87%{transform:rotate(-19deg)}100%{transform:rotate(-24deg)}}
+@keyframes w-knee{0%{transform:rotate(4deg)}15%{transform:rotate(14deg)}40%{transform:rotate(5deg)}55%{transform:rotate(20deg)}62%{transform:rotate(38deg)}72%{transform:rotate(58deg)}87%{transform:rotate(26deg)}100%{transform:rotate(4deg)}}
+@keyframes w-ankle{0%{transform:rotate(5deg)}15%{transform:rotate(3deg)}40%{transform:rotate(-5deg)}55%{transform:rotate(-19deg)}62%{transform:rotate(-27deg)}72%{transform:rotate(-56deg)}87%{transform:rotate(-12deg)}100%{transform:rotate(5deg)}}
+@keyframes w-shoulder{0%{transform:rotate(17deg)}25%{transform:rotate(4deg)}50%{transform:rotate(-17deg)}75%{transform:rotate(-4deg)}100%{transform:rotate(17deg)}}
+@keyframes w-elbow{0%{transform:rotate(-8deg)}25%{transform:rotate(-18deg)}50%{transform:rotate(-34deg)}75%{transform:rotate(-20deg)}100%{transform:rotate(-8deg)}}
+@keyframes w-bob{0%{transform:translateY(1.2px)}50%{transform:translateY(-1.3px)}100%{transform:translateY(1.2px)}}
+.fig .pos{transform-box:view-box;transition:transform .25s ease-out}
+/* в движении — профиль: ноги из одного таза, руки из одного плеча; ближние конечности с контуром */
+.walking .pos-leg-l{transform:translateX(3.5px)}.walking .pos-leg-r{transform:translateX(-3.5px)}
+.walking .pos-arm-l{transform:translateX(11.6px)}.walking .pos-arm-r{transform:translateX(-11.6px)}
+.walking .pos-leg-r rect,.walking .pos-arm-r rect{stroke:rgba(0,0,0,.3);stroke-width:.7}
+@media (prefers-reduced-motion: reduce){.walking .leg,.walking .shin,.walking .foot,.walking .arm,.walking .fore,.walking .fig-body{animation:none !important}}
 .back .fig{transform:scale(var(--k)) scaleX(-1)}
 .hint{position:absolute;left:50%;top:100%;transform:translate(-50%,6px);font-size:11px;font-weight:700;color:#fff;background:rgba(29,36,51,.75);border-radius:99px;padding:2px 8px;white-space:nowrap;opacity:.9;transition:opacity .4s}
 .moved .hint{opacity:0}

@@ -600,14 +600,14 @@
       const pf = window.scrollY / mx;
       handle.style.left = (SX0 + (SX1 - SX0) * pf) + 'px';
       fCur = i; setHUD(i); frameChart(i); document.body.classList.toggle('wrong', !!S[i].fork);
-      const vc = $('#vchar'); if (vc) { const mv = Math.abs(window.scrollY - prevF) > 0.5; vc.classList.toggle('walking', mv); prevF = window.scrollY; }
+      const vc = $('#vchar'); if (vc) { const mv = Math.abs(window.scrollY - prevF) > 0.5; if (mv) walkT = performance.now(); vc.classList.toggle('walking', performance.now() - walkT < 220); prevF = window.scrollY; }
     } else {
       fromScroll();
       fCur += (fTarget - fCur) * 0.14; if (Math.abs(fTarget - fCur) < 0.0005) fCur = fTarget;
       f = fCur; i = setHUD(f); frameDesktop(f);
       handle.style.left = sx(f) + 'px';
       const moving = Math.abs(f - prevF) > 0.0008; prevF = f;
-      const ch = $('#char'); ch.classList.toggle('walking', moving); if (moving) ch.classList.toggle('back', fTarget < fCur - 0.001);
+      const ch = $('#char'); if (moving) walkT = performance.now(); ch.classList.toggle('walking', performance.now() - walkT < 220); if (moving) ch.classList.toggle('back', fTarget < fCur - 0.001);
     }
     setActive(i);
     requestAnimationFrame(loop);
