@@ -198,3 +198,5 @@ body.crash .scene.on::after{content:"";position:absolute;inset:0;background:rgba
   .meta{max-width:150px;font-size:11px}
   #vchar .fig{width:36px;height:72px}
 }
+
+.card.act.tight .links{display:none}

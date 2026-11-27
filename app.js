@@ -216,6 +216,8 @@
       const w = s.finale ? 380 : 300;
       return '<article class="card' + (s.finale ? ' finale' : '') + '" data-i="' + i + '" style="--c:' + mainColor(s) + ';left:' + (X(i) - w / 2) + 'px;top:' + (Y(X(i)) + 40) + 'px">' + cardInner(s, i) + '</article>';
     }).join('');
+    { const lim = window.innerHeight - ($('#scrub') ? $('#scrub').offsetHeight : 0) - 8;
+      document.querySelectorAll('#cards .card').forEach(function (c) { c.classList.add('act'); c.classList.toggle('tight', c.offsetTop + c.offsetHeight > lim); c.classList.remove('act'); }); }
     $('#linkLabels').innerHTML = LINKS.filter(function (l) { return l.label; }).map(function (l) {
       return '<div class="llabel' + (l.main ? ' main' : '') + '" data-k="' + l.k + '"><div class="lh">' + A.icon('link', 14) + l.label + '</div><div class="lt">' + l.text + '</div></div>';
     }).join('');
@@ -306,6 +308,7 @@
   function frameMobile() {
     const mid = window.scrollY + window.innerHeight * 0.52;
     const cards = document.querySelectorAll('.vcard'); let best = 0, bd = 1e9;
+    if (window.scrollY < 60) return 0;
     cards.forEach(function (c, i) { const d = Math.abs(c.offsetTop + 30 - mid); if (d < bd) { bd = d; best = i; } });
     return best;
   }
