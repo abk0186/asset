@@ -146,6 +146,10 @@
     if (hl && t.indexOf(hl) >= 0) t = t.replace(hl, '<mark class="hl">' + hl + '</mark>');
     return t;
   }
+  function postsHTML(s) {
+    const ps = (L.posts || {})[s.id]; if (!ps) return '';
+    return '<div class="posts">' + ps.map(function (p) { return '<a class="ig" href="' + p.url + '" target="_blank" rel="noopener">' + p.label + ' ↗</a>'; }).join('') + '</div>';
+  }
   function tagsHTML(s) {
     const k = kindOf(s), kd = L.kinds[k];
     let h = '<span class="tag kind" style="--c:' + kd.color + '"><i class="kdot"></i>' + kd.name + '</span>';
@@ -167,7 +171,7 @@
       (s.placeUnsure ? '<div class="unsure">Город для этой станции нужно уточнить.</div>' : '') +
       (s.lessonLine ? [].concat(s.lessonLine).map(function (t) { return '<div class="lesson-line"><b>Урок:</b> ' + t + '</div>'; }).join('') : '') +
       (s.fork ? forkMini() : '') + (s.hormone ? hormoneHTML(s.hormone) : '') +
-      tagsHTML(s) + linksHTML(i);
+      postsHTML(s) + tagsHTML(s) + linksHTML(i);
   }
 
 

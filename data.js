@@ -195,6 +195,21 @@ window.LIFE = {
     namaz: 'Начался мой духовный путь.',
     depression: 'Моя привязка к материальному снова ударила по мне.'
   },
+  /* посты Асета в Instagram (ссылки без параметров) */
+  posts: {
+    english: [{ url: 'https://www.instagram.com/p/CKdNM2GpgZk/', label: 'Пост в Instagram' }],
+    adal: [{ url: 'https://www.instagram.com/p/BqbtLbOjDJU/', label: 'Пост в Instagram' }],
+    bankrupt: [{ url: 'https://www.instagram.com/p/BtAS_fulC_f/', label: 'Пост про УАЗик' }],
+    africa: [{ url: 'https://www.instagram.com/p/CNSn13SJXmq/', label: 'Пост в Instagram' }],
+    umrah1: [{ url: 'https://www.instagram.com/p/CYthHLNs6Q4/', label: 'Пост в Instagram' }],
+    depression: [{ url: 'https://www.instagram.com/p/ChrLFKItRTs/', label: 'Пост 1' }, { url: 'https://www.instagram.com/p/Chto1GnNcQH/', label: 'Пост 2' }],
+    umrah2: [{ url: 'https://www.instagram.com/p/CnLsk9wqS4Q/', label: 'Пост в Instagram' }],
+    beksar: [{ url: 'https://www.instagram.com/p/CqkJVfRtZS0/', label: 'Пост в Instagram' }],
+    visa25: [{ url: 'https://www.instagram.com/p/DKZ0Ap2ueG8/', label: 'Пост в Instagram' }],
+    mirai: [{ url: 'https://www.instagram.com/p/DLWnwnMI14T/', label: 'Пост в Instagram' }],
+    enduro: [{ url: 'https://www.instagram.com/reel/DX4sq7CNi2f/', label: 'Пост в Instagram' }],
+    eco: [{ url: 'https://www.instagram.com/p/DgMUD0hkZPF/', label: 'Пост в Instagram' }]
+  },
   chapters: { birth: 'Детство · Кордай', kimep: 'Учёба и первая работа · Алматы', damu: 'Астана и Манчестер', razrez: 'Разрезы и первые бизнесы', house: 'Падение и поиск смыслов · Астана', erc: 'Снова найм · Астана', quit: 'Свой путь', now: 'Сегодня' },
   /* 2022: провал — меня кинул крупный застройщик (вторая депрессия) */
   wealthDips: [[2022.45, 2022.62]],
