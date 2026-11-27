@@ -382,3 +382,5 @@ body.at-rules.rules-up #char{opacity:0;pointer-events:none}
 #vchar{padding:6px 4px;margin-left:-4px;cursor:grab}
 #vchar .fig{min-width:44px}
 body.dragging{-webkit-user-select:none;user-select:none}
+ul.pts{margin:4px 0 8px;padding:0;list-style:none}ul.pts li{position:relative;padding-left:16px;margin:0 0 5px;font-size:calc(13.5px * var(--fz,1));line-height:1.42;color:#333b4c}ul.pts li::before{content:'';position:absolute;left:2px;top:.55em;width:7px;height:7px;border-radius:50%;background:var(--c)}ul.pts b{font-weight:800}
+@media (max-width: 899px){ul.pts li{font-size:14px;line-height:1.45}}

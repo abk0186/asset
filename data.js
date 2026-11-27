@@ -152,6 +152,13 @@ window.LIFE = {
       text: 'Мы с женой получили визу США на 10 лет.' },
     { id: 'china', y: 2026.6, year: '2026', title: 'Бизнес с Китаем', place: 'astana', era: 'astana', layers: ['career'],
       text: 'В начале 2026 года начал думать о бизнесе с Китаем. Мысли окрепли после командировки. Начал делать дуа. И вот к концу 2026 года мой первый трал с 26 мини-погрузчиками едет из Хоргоса в Астану. Иншаллах, новая глава в жизни.' },
+    { id: 'today', y: 2026.75, year: '2026', title: 'Сейчас', place: 'astana', era: 'astana', layers: ['career'], text: '',
+      points: [
+        '<b>Офлайн-бизнес:</b> клининг (Adal Works).',
+        '<b>IT-бизнес:</b> стартап Beksar, текущая оценка — $8 млн.',
+        'Внедряю IT в клининг через IoT — всё только начинается, возможно, в этом есть будущее.',
+        'Завожу технику из Китая для продажи и готовлю ещё одно импортное направление из Китая — пока без деталей, всё в процессе.'
+      ] },
     { id: 'now', y: 2026.9, year: 'сейчас', title: 'Куда я иду сейчас', place: 'astana', era: 'now', layers: [], finale: true,
       text: 'Сейчас я живу полноценной, насыщенной жизнью — в равновесии духовного, физического, эмоционального и ментального состояния. Я доволен всем и благодарен Всевышнему за всё. У меня есть семья и интересная работа, есть действующие направления и ещё два-три перспективных, которые только начинаются.',
       text2: 'Жизнь не останавливается — она движется. А путь мужчины — всегда двигаться: развиваться, пробовать, добиваться. Главное — правильное соотношение и духовное состояние, а не зацикливаться только на материальном.',
@@ -186,7 +193,7 @@ window.LIFE = {
   /* фильтры сверху: по реальному содержанию станций */
   filters: {
     fail:    { name: 'Фейлы и кризисы', ids: ['jail', 'wrongturn', 'catering', 'boutique', 'deval', 'bankrupt', 'depr1', 'coffee', 'english', 'depression', 'visa22', 'visa23', 'visa24', 'mirai'] },
-    biz:     { name: 'Деньги и бизнес', ids: ['catering', 'boutique', 'kingho', 'deval', 'bankrupt', 'house', 'erc', 'coffee', 'english', 'quit', 'adal', 'beksar', 'depression', 'mirai', 'china'] },
+    biz:     { name: 'Деньги и бизнес', ids: ['catering', 'boutique', 'kingho', 'deval', 'bankrupt', 'house', 'erc', 'coffee', 'english', 'quit', 'adal', 'beksar', 'depression', 'mirai', 'china', 'today'] },
     links:   { name: 'Связи', ids: null },
     spirit:  { name: 'Духовное', ids: ['search', 'namaz', 'umrah1', 'umrah2', 'hajj', 'umrah3'] },
     insight: { name: 'Инсайты и уроки', ids: ['jail', 'wrongturn', 'catering', 'boutique', 'deval', 'bankrupt', 'search', 'coffee', 'english', 'namaz', 'depression', 'mirai', 'visa25'] }
