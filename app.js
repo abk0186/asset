@@ -284,7 +284,7 @@
       const w = s.finale ? 380 : 330;
       return '<article class="card' + (s.finale ? ' finale' : '') + '" data-i="' + i + '" style="--c:' + mainColor(s) + ';left:' + (X(i) - w / 2) + 'px;top:' + (Y(X(i)) + 40) + 'px">' + cardInner(s, i) + '</article>';
     }).join('');
-    { const lim = connTop - 8;
+    { const lim = connTop - 26;
       document.querySelectorAll('#cards .card').forEach(function (c) { c.classList.add('act'); c.classList.toggle('tight', c.offsetTop + c.offsetHeight > lim); c.style.maxHeight = (lim - c.offsetTop) + 'px'; c.classList.remove('act'); }); }
     $('#linkLabels').innerHTML = LINKS.filter(function (l) { return l.label; }).map(function (l) {
       return '<div class="llabel' + (l.main ? ' main' : '') + '" data-k="' + l.k + '"><div class="lh">' + A.icon('link', 14) + l.label + '</div><div class="lt">' + l.text + '</div></div>';
@@ -330,15 +330,17 @@
       let x = Math.max(visL + w / 2 + 10, Math.min(visR - w / 2 - 10, el._x));
       const hitAt = function (yy) { return placed.find(function (r) { return Math.abs(r.x - x) < (r.w + w) / 2 + 8 && yy > r.y - r.h - 5 && yy - hh < r.y + 5; }); };
       const lo = bandLo + hh, hi = bandHi;
-      if (lo > hi) { if (!el._hot) { el.style.opacity = 0; return; } }
+      /* прячем подпись, не давая ей вылезти из полосы (старая позиция + выросшая высота) */
+      const hide = function () { const ty = parseFloat(el.style.top) || hi; el.style.top = Math.min(hi, Math.max(lo, ty)) + 'px'; el.style.left = x + 'px'; el.style.opacity = 0; };
+      if (lo > hi) { if (!el._hot) { hide(); return; } }
       let y0 = Math.max(lo, Math.min(hi, el._y + hh / 2)), y = null;
       const cands = [y0]; for (let k = 1; k < 14; k++) { cands.push(y0 - k * 12, y0 + k * 12); }
       for (const c of cands) { if (c < lo || c > hi) continue; if (!hitAt(c)) { y = c; break; } }
       if (y === null) {
-        if (!el._hot) { el.style.opacity = 0; return; }
+        if (!el._hot) { hide(); return; }
         /* горячая подпись без места — пробуем сдвинуть вбок */
         for (const dx of [w * .6, -w * .6, w * 1.2, -w * 1.2]) { const xx = Math.max(visL + w / 2 + 10, Math.min(visR - w / 2 - 10, x + dx)); const ox = x; x = xx; if (!hitAt(y0)) { y = y0; break; } x = ox; }
-        if (y === null) { el.style.opacity = 0; return; }
+        if (y === null) { hide(); return; }
       }
       el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.opacity = 1;
       placed.push({ x: x, y: y, w: w, h: hh });
