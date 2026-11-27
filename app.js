@@ -287,7 +287,7 @@
     /* раздвигаем подписи, чтобы не накладывались */
     const vis = Array.prototype.filter.call(document.querySelectorAll('.llabel'), function (el) { return el._show; });
     vis.sort(function (a, b) { return (l2main(b) - l2main(a)) || (b._hot - a._hot) || (b._y - a._y); });
-    const placed = [];
+    const placed = [{ x: xc, y: Y(xc) + 8 - forkOff(xc), w: 70, h: 120 }];
     vis.forEach(function (el) {
       const w = el.offsetWidth, hh = el.offsetHeight; let y = el._y;
       const minY = 100 + hh;
