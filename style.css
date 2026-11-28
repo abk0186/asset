@@ -467,3 +467,49 @@ body.at-rules.rules-up #lineBtns,body.chap-open #lineBtns{display:none}
 .lm-t{font:700 12px Inter,system-ui,sans-serif;fill:#6b7080}
 .ls-card .ls-note2{font-size:clamp(13px,1.1vw,16px);color:#6b7080;margin:0}
 .tools{flex-wrap:nowrap}.tools button{white-space:nowrap}
+
+/* ---------- обзор всей жизни: три линии целиком ---------- */
+.ov{margin:4px 0 10px;padding:8px 10px 6px;background:#fbf8f1;border:1px solid #eee3cc;border-radius:14px}
+.ov svg{display:block;width:100%;height:auto}
+.ov-axis{stroke:#cfc6b2;stroke-width:2}.ov-tick{stroke:#e6dfcf;stroke-width:1;stroke-dasharray:3 4}
+.ov-yr{font:700 13px Inter,system-ui,sans-serif;fill:#7a7f8c}
+.ov .wealth.ov .w-area{fill:rgba(31,158,105,.10)}
+.ov .wealth.ov .w-line{fill:none;stroke:#1F9E69;stroke-width:3.5}
+.ov .wealth.ov .w-crash{stroke-width:5}
+.ov-s-line{fill:none;stroke:#7C5CD6;stroke-width:3.5;stroke-linecap:round}
+.ov-c-line{fill:none;stroke:#D9A520;stroke-width:3.5;stroke-dasharray:none;stroke-linecap:round}
+.ov figcaption{font-size:11.5px;line-height:1.35;color:#6b7080;margin-top:2px}
+.ov figcaption span{font-weight:800}
+.ov-c,.ov-w,.ov-s{transition:opacity .35s}
+/* рисование слева направо */
+.ov .w-line,.ov .w-crash,.ov-s-line,.ov-c-line{stroke-dasharray:1;stroke-dashoffset:0;animation:ov-draw 1.6s ease-out both}
+.ov .w-area{animation:ov-fade 1.6s ease-out both}
+.ov .w-crash{animation-delay:.9s}
+.ov-s-line{animation-delay:.15s}.ov-c-line{animation-delay:.3s}
+@keyframes ov-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes ov-fade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion: reduce){.ov .w-line,.ov .w-crash,.ov-s-line,.ov-c-line,.ov .w-area{animation:none}}
+/* подсветка на обзоре */
+body[data-line="links"] .ov-w,body[data-line="links"] .ov-s,body[data-line="wealth"] .ov-c,body[data-line="wealth"] .ov-s,body[data-line="spirit"] .ov-c,body[data-line="spirit"] .ov-w{opacity:.13}
+body[data-line="links"] .ov-c-line{stroke-width:6;filter:drop-shadow(0 0 5px rgba(217,165,32,.8))}
+body[data-line="spirit"] .ov-s-line{stroke-width:6;filter:drop-shadow(0 0 5px rgba(124,92,214,.8))}
+body[data-line="wealth"] .ov .wealth.ov .w-line{stroke-width:6;filter:drop-shadow(0 0 5px rgba(31,158,105,.75))}
+body[data-line="wealth"] .ov .wealth.ov .w-crash{stroke-width:8}
+.ov.redraw .w-line,.ov.redraw .w-crash,.ov.redraw .ov-s-line,.ov.redraw .ov-c-line{animation-name:ov-draw2}
+@keyframes ov-draw2{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+/* карточка «Три линии»: обзор сверху, текст в две колонки на компьютере */
+.lines-card{max-width:min(980px,92vw)}
+.lines-cols{display:grid;grid-template-columns:1fr 1fr;gap:6px 26px}
+.lines-cols p{font-size:15px !important;margin-bottom:8px !important}
+.lines-cols ul.three{margin:0}.lines-cols ul.three li{font-size:14.5px;margin-bottom:6px}
+.lines-card .lines-take{margin:8px 0 10px !important}
+.lines-card .lines-show{margin:2px 0 12px}
+@media (max-width: 899px){ .lines-cols{grid-template-columns:1fr} .lines-card{padding:18px 16px} .ov{padding:6px 6px 4px} .ov figcaption{font-size:11px} }
+@media (max-height: 800px) and (min-width: 900px){ .lines-card{padding:18px 28px} .lines-card .intro-date{margin-bottom:6px} .lines-cols p{font-size:14px !important} .lines-cols ul.three li{font-size:13.5px} .ov{margin-bottom:6px} }
+/* презентация: на слайдах-вступлениях обзор вместо верхнего графика и полосы связей */
+body.pres.lines-on #lifechart,body.pres.lines-on #lineBtns,body.pres.lines-on #connband,body.pres.lines-on #linkLabels,body.pres.lines-on #worldSvg .arc{visibility:hidden}
+body.pres.lines-on #linesSlide{top:auto;bottom:auto;transform:translateX(-50%);top:calc(var(--hud-b,70px) + 10px);width:min(1100px,84vw)}
+.ls-card .ov{margin:10px 0 0;background:#fffdf7}
+.ls-card .ov figcaption{font-size:clamp(11px,.95vw,14px)}
+.ls-card ul.three{margin-bottom:0}
+@media (max-width: 899px){ .ov.ph .ov-yr{font-size:19px} .lines-card .intro-date{margin-bottom:6px} .lines-cols p{font-size:14px !important;margin-bottom:6px !important;line-height:1.4} .lines-cols ul.three li{font-size:13.5px;line-height:1.38;margin-bottom:5px} .lines-card .lines-take{font-size:15.5px !important;margin:6px 0 8px !important} .lines-card .lines-show{margin:0 0 10px;gap:6px} .lb.big{padding:5px 11px;font-size:13px} #go2{padding:11px 22px;font-size:15px} .ov figcaption{font-size:10.5px} }
