@@ -95,9 +95,6 @@
       (withActions ? '<div class="lines-show"><span>Подсветить на дороге:</span>' + lineBtns('lb big') + '</div><button id="go2">Пойти по дороге →</button>' : '');
   }
   /* обзор всей жизни: три линии целиком, 1986 → сейчас (ось — станции, как у графика вверху) */
-  const CUM = (function () { const c = S.map(function () { return 0; }); LINKS.forEach(function (l) { c[Math.max(l.ia, l.ib)]++; });
-    let s = 0; const tot = LINKS.length || 1; return c.map(function (v) { s += v; return s / tot; }); })();
-  const CMm = mono(S.map(function (s, i) { return i; }), CUM.map(function (v, i) { return Math.max(v, i ? CUM[i - 1] + 1e-4 : 0); }));
   function overviewSVG(compact) {
     const ph = compact === 'phone', w = ph ? 520 : 900, h = ph ? 205 : compact ? 170 : 200, x0 = 16, x1 = w - 16, yT = 14, yB = h - 26;
     const X = function (f) { return x0 + (x1 - x0) * f / (N - 1); }, Y = function (v) { return yB - v * (yB - yT); };
@@ -106,11 +103,12 @@
     keys.forEach(function (yy) { const i = S.findIndex(function (s) { return Math.floor(s.y) >= yy; }); if (i < 0) return; const x = X(i); if (x - lastX < 40) return; lastX = x;
       g += '<line class="ov-tick" x1="' + x.toFixed(1) + '" y1="' + yT + '" x2="' + x.toFixed(1) + '" y2="' + (yB + 4) + '"/><text class="ov-yr" x="' + x.toFixed(1) + '" y="' + (h - 8) + '" text-anchor="' + (i ? 'middle' : 'start') + '">' + yy + '</text>'; });
     g += '<text class="ov-yr" x="' + x1 + '" y="' + (h - 8) + '" text-anchor="end">сейчас</text>';
-    g += '<g class="ov-c"><path class="ov-c-line" pathLength="1" d="' + CMm.path(X, Y) + '"/></g>';
+    g += '<g class="ov-c">' + LINKS.map(function (l, n) { const xa = X(Math.min(l.ia, l.ib)), xb = X(Math.max(l.ia, l.ib)), hh = Math.min(yB - yT - 4, 12 + (xb - xa) * 0.42);
+      return '<path class="ov-arc' + (l.main ? ' main' : '') + '" pathLength="1" style="animation-delay:' + (0.2 + n * 0.035).toFixed(2) + 's" d="M' + xa.toFixed(1) + ' ' + yB + 'C' + xa.toFixed(1) + ' ' + (yB - hh * 1.33).toFixed(1) + ' ' + xb.toFixed(1) + ' ' + (yB - hh * 1.33).toFixed(1) + ' ' + xb.toFixed(1) + ' ' + yB + '"/>'; }).join('') + '</g>';
     g += '<g class="ov-w">' + wealthSVG(X, Y, yB, 'ov').replace(/class="w-line"/, 'class="w-line" pathLength="1"').replace(/class="w-crash"/, 'class="w-crash" pathLength="1"') + '</g>';
     g += '<g class="ov-s"><path class="ov-s-line" pathLength="1" d="' + SPm.path(X, Y) + '"/></g>';
     return '<figure class="ov' + (ph ? ' ph' : '') + '"><svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="Три линии через всю жизнь, 1986 — сейчас">' + g + '</svg>' +
-      '<figcaption><span class="ln-links">Связи</span> — сколько связей между событиями накопилось к этому моменту (по связям на этом сайте). <span class="ln-wealth">Благосостояние</span> и <span class="ln-spirit">духовность</span> — как на графике вверху; красным — обвалы 2016 и 2022.</figcaption></figure>';
+      '<figcaption><span class="ln-links">Связи</span> — петли: люди и события из прошлого, которые вернулись позже (каждая петля — связь между событиями на этом сайте). <span class="ln-wealth">Благосостояние</span> и <span class="ln-spirit">духовность</span> — как на графике вверху; красным — обвалы 2016 и 2022.</figcaption></figure>';
   }
   /* мини-схема всех связей на сайте (по данным links) */
   function linksMini() {
@@ -693,12 +691,14 @@
   if (/[?&]pres/.test(location.search) && !mobile()) setTimeout(function () { const mm = location.search.match(/[?&]at=([\w]+)/); if (mm) { navTo = /^\d+$/.test(mm[1]) ? +mm[1] : idx[mm[1]]; navT = Date.now(); } setPres(true); }, 20);
 
   $('#introLines').innerHTML = linesIntroHTML(true);
+  function closeIntro() { const it = $('#intro'); it.classList.add('hide'); it.classList.remove('step2'); if (!introReopened) goTo(0); introReopened = false; }
+  let introReopened = false;
   function openLinesIntro() { $('#introLines').innerHTML = linesIntroHTML(true); $('#intro').classList.remove('hide'); $('#intro').classList.add('step2'); $('#intro').scrollTop = 0; }
   $('#go').addEventListener('click', openLinesIntro);
-  $('#skip').addEventListener('click', function () { $('#intro').classList.add('hide'); });
-  $('#go2').addEventListener('click', function () { $('#intro').classList.add('hide'); });
-  $('#linesBtn').addEventListener('click', openLinesIntro);
+  $('#skip').addEventListener('click', function () { introReopened = false; closeIntro(); });
+  $('#linesBtn').addEventListener('click', function () { introReopened = $('#intro').classList.contains('hide'); openLinesIntro(); });
   document.addEventListener('click', function (e) {
+    if (e.target.closest('#go2')) { closeIntro(); return; }
     const b = e.target.closest('button[data-line]'); if (!b) return;
     setLine(b.dataset.line);
     const ov = document.querySelector('#introLines .ov'); if (ov && b.closest('#intro')) { ov.classList.remove('redraw'); void ov.offsetWidth; ov.classList.add('redraw'); }

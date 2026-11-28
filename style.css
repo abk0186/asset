@@ -477,25 +477,26 @@ body.at-rules.rules-up #lineBtns,body.chap-open #lineBtns{display:none}
 .ov .wealth.ov .w-line{fill:none;stroke:#1F9E69;stroke-width:3.5}
 .ov .wealth.ov .w-crash{stroke-width:5}
 .ov-s-line{fill:none;stroke:#7C5CD6;stroke-width:3.5;stroke-linecap:round}
-.ov-c-line{fill:none;stroke:#D9A520;stroke-width:3.5;stroke-dasharray:none;stroke-linecap:round}
+.ov-arc{fill:none;stroke:#D9A520;stroke-width:2;stroke-linecap:round;opacity:.55}.ov-arc.main{stroke:#C2410C;opacity:.75;stroke-width:2.4}
+.ov.ph .ov-arc{stroke-width:2.4}
 .ov figcaption{font-size:11.5px;line-height:1.35;color:#6b7080;margin-top:2px}
 .ov figcaption span{font-weight:800}
 .ov-c,.ov-w,.ov-s{transition:opacity .35s}
 /* рисование слева направо */
-.ov .w-line,.ov .w-crash,.ov-s-line,.ov-c-line{stroke-dasharray:1;stroke-dashoffset:0;animation:ov-draw 1.6s ease-out both}
+.ov .w-line,.ov .w-crash,.ov-s-line,.ov-arc{stroke-dasharray:1;stroke-dashoffset:0;animation:ov-draw 1.6s ease-out both}
 .ov .w-area{animation:ov-fade 1.6s ease-out both}
 .ov .w-crash{animation-delay:.9s}
-.ov-s-line{animation-delay:.15s}.ov-c-line{animation-delay:.3s}
+.ov-s-line{animation-delay:.15s}
 @keyframes ov-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes ov-fade{from{opacity:0}to{opacity:1}}
-@media (prefers-reduced-motion: reduce){.ov .w-line,.ov .w-crash,.ov-s-line,.ov-c-line,.ov .w-area{animation:none}}
+@media (prefers-reduced-motion: reduce){.ov .w-line,.ov .w-crash,.ov-s-line,.ov-arc,.ov .w-area{animation:none}}
 /* подсветка на обзоре */
 body[data-line="links"] .ov-w,body[data-line="links"] .ov-s,body[data-line="wealth"] .ov-c,body[data-line="wealth"] .ov-s,body[data-line="spirit"] .ov-c,body[data-line="spirit"] .ov-w{opacity:.13}
-body[data-line="links"] .ov-c-line{stroke-width:6;filter:drop-shadow(0 0 5px rgba(217,165,32,.8))}
+body[data-line="links"] .ov-arc{opacity:1;stroke-width:3.2;filter:drop-shadow(0 0 3px rgba(217,165,32,.8))}
 body[data-line="spirit"] .ov-s-line{stroke-width:6;filter:drop-shadow(0 0 5px rgba(124,92,214,.8))}
 body[data-line="wealth"] .ov .wealth.ov .w-line{stroke-width:6;filter:drop-shadow(0 0 5px rgba(31,158,105,.75))}
 body[data-line="wealth"] .ov .wealth.ov .w-crash{stroke-width:8}
-.ov.redraw .w-line,.ov.redraw .w-crash,.ov.redraw .ov-s-line,.ov.redraw .ov-c-line{animation-name:ov-draw2}
+.ov.redraw .w-line,.ov.redraw .w-crash,.ov.redraw .ov-s-line,.ov.redraw .ov-arc{animation-name:ov-draw2}
 @keyframes ov-draw2{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 /* карточка «Три линии»: обзор сверху, текст в две колонки на компьютере */
 .lines-card{max-width:min(980px,92vw)}
