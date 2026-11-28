@@ -28,7 +28,7 @@
   <div class="brand">
     <div class="name">Асет Бегалиев</div>
     <div class="subrow"><div class="sub">Дорога жизни</div>
-    <div class="tools"><button id="chapBtn" title="Быстрый переход к любой станции">☰ Главы</button><button id="presBtn" title="Режим презентации (клавиша P)" aria-pressed="false">▶ Презентация</button></div></div>
+    <div class="tools"><button id="chapBtn" title="Быстрый переход к любой станции">☰ Главы</button><button id="linesBtn" title="Три линии жизни: связи, благосостояние, духовность">≋ Три линии</button><button id="presBtn" title="Режим презентации (клавиша P)" aria-pressed="false">▶ Презентация</button></div></div>
   </div>
   <div class="now-box">
     <div class="yr" id="yr">1986</div>
@@ -59,14 +59,18 @@
 <aside id="chap" aria-label="Главы"></aside>
 <div id="presUi"><div id="presBar"></div><span class="keys">← → · Пробел · PgUp/PgDn — листать · ☰ Главы — переход · P/Esc — выход</span><span id="presCount"></span><button id="presExit" title="Выйти из режима презентации (P или Esc)">✕ Выйти</button></div>
 
+<div id="linesSlide" aria-live="polite"></div>
+
 <div id="intro">
   <div class="intro-card">
     <div class="intro-date">27 января 1986</div>
     <h1>Асет Бегалиев</h1>
     <p>Это мой путь. Листайте или тяните человечка — и пройдём его вместе.</p>
     <p class="hook">40 лет пути: взлёты, болезненные падения и уроки, за которые я заплатил временем и деньгами</p>
-    <button id="go">Пойти по дороге →</button>
+    <button id="go">Дальше: три линии жизни →</button>
+    <button id="skip" class="skip">сразу в путь</button>
   </div>
+  <div class="intro-card lines-card" id="introLines"></div>
 </div>
 
 <script src="data.js"></script>

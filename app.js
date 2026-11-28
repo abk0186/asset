@@ -70,10 +70,57 @@
       wealthSVG(CX, CY, yB, 'lc') +
       '<path class="sp-line" d="' + SPm.path(CX, CY) + '"/>' +
       '<g id="lcm"><line class="lcm-l" y1="' + (yT - 4) + '" y2="' + (yB + 4) + '"/><circle class="lcm-w" r="' + (m ? 3.5 : 5) + '"/><circle class="lcm-s" r="' + (m ? 3.5 : 5) + '"/></g></svg>' +
-      '<div class="lc-legend"><span class="lw">Благосостояние</span><span class="ls">Духовность</span></div>';
+      '';
     el.innerHTML = g;
+    let lg = $('#lineBtns'); if (!lg) { lg = document.createElement('div'); lg.id = 'lineBtns'; lg.className = 'lc-legend'; lg.setAttribute('aria-label', 'Подсветить линию'); document.body.appendChild(lg); }
+    lg.innerHTML = lineBtns('lb') + '<button class="lreset" data-line="">Все линии</button>'; lg.style.top = (top + (m ? 3 : 8)) + 'px';
+    if (document.body.dataset.line) setLine(document.body.dataset.line, true);
     const cr = document.querySelector('.photo-credit'); if (cr) { if (!m) el.appendChild(cr); else document.body.appendChild(cr); cr.classList.toggle('in-chart', !m); }
     LC = { CX: CX, CY: CY, top: top, h: h, bottom: top + h };
+  }
+  /* ---------- три линии: подсветка одной линии ---------- */
+  const LINE_ORDER = ['links', 'wealth', 'spirit'];
+  function lineBtns(cls) { return LINE_ORDER.map(function (k) { return '<button class="' + cls + ' ln-' + k + '" data-line="' + k + '" aria-pressed="false">' + L.lines.items[k].name + '</button>'; }).join(''); }
+  function setLine(k, keep) {
+    if (k && !keep && document.body.dataset.line === k) k = '';
+    if (k) document.body.dataset.line = k; else delete document.body.dataset.line;
+    document.querySelectorAll('[data-line]').forEach(function (b) { if (b.tagName === 'BUTTON') b.setAttribute('aria-pressed', b.dataset.line === k && !!k); });
+  }
+  function linesIntroHTML(withActions) {
+    const T = L.lines;
+    return '<div class="intro-date">' + T.title + '</div>' + T.intro.map(function (p) { return '<p>' + p + '</p>'; }).join('') +
+      '<ul class="three">' + LINE_ORDER.map(function (k) { return '<li class="ln-' + k + '"><b>' + T.items[k].name + '.</b> ' + T.items[k].text + '</li>'; }).join('') + '</ul>' +
+      '<p class="lines-take">' + T.takeaway + '</p>' +
+      (withActions ? '<div class="lines-show"><span>Подсветить на дороге:</span>' + lineBtns('lb big') + '</div><button id="go2">Пойти по дороге →</button>' : '');
+  }
+  /* мини-схема всех связей на сайте (по данным links) */
+  function linksMini() {
+    const w = 900, h = 96, base = h - 16, X = function (i) { return 12 + (w - 24) * i / (N - 1); };
+    let g = '<line x1="12" y1="' + base + '" x2="' + (w - 12) + '" y2="' + base + '" stroke="#c9c1ad" stroke-width="3" stroke-linecap="round"/>';
+    LINKS.forEach(function (l) { const a = X(l.ia), b = X(l.ib), hh = Math.min(base - 6, 10 + (b - a) * 0.22);
+      g += '<path class="sarc' + (l.main ? ' main' : '') + '" d="M' + a.toFixed(1) + ' ' + base + 'C' + a.toFixed(1) + ' ' + (base - hh).toFixed(1) + ' ' + b.toFixed(1) + ' ' + (base - hh).toFixed(1) + ' ' + b.toFixed(1) + ' ' + base + '"/>'; });
+    S.forEach(function (s, i) { g += '<circle cx="' + X(i).toFixed(1) + '" cy="' + base + '" r="3" fill="' + mainColor(s) + '"/>'; });
+    const yrs = [[0, S[0].year.replace(/^.*(\d{4})$/, '$1')], [N - 1, 'сейчас']];
+    yrs.forEach(function (p) { g += '<text x="' + X(p[0]) + '" y="' + (h - 2) + '" text-anchor="' + (p[0] ? 'end' : 'start') + '" class="lm-t">' + p[1] + '</text>'; });
+    return '<svg class="links-mini" viewBox="0 0 ' + w + ' ' + h + '" aria-label="Все связи между событиями">' + g + '</svg><p class="ls-note2">Все связи между событиями на моей дороге.</p>';
+  }
+  /* слайды-вступление в режиме презентации: все три → связи → духовность → благосостояние как следствие */
+  let linesStep = -1;
+  const LSTEPS = [null, 'links', 'spirit', 'wealth'];
+  function showLinesStep(s) {
+    linesStep = s; const on = s >= 0; document.body.classList.toggle('lines-on', on);
+    if (!on) { setLine(''); const pc = $('#presCount'); if (pc && lastActive >= 0) pc.textContent = (lastActive + 1) + ' / ' + N; return; }
+    const T = L.lines, k = LSTEPS[s];
+    setLine(k || '');
+    let h = '<div class="ls-kicker">' + T.title + ' · ' + (s + 1) + ' / 4</div>';
+    if (!k) h += '<h2>' + T.title + '</h2>' + T.intro.map(function (p) { return '<p>' + p + '</p>'; }).join('') +
+      '<ul class="three">' + LINE_ORDER.map(function (q) { return '<li class="ln-' + q + '"><b>' + T.items[q].name + '</b></li>'; }).join('') + '</ul>';
+    else h += '<h2 class="ln-' + k + '">' + T.items[k].name + (k === 'wealth' ? ' — как следствие' : '') + '</h2><p>' + T.items[k].text + '</p>' +
+      (k === 'links' ? linksMini() : '') +
+      (k === 'wealth' ? '<p class="ls-note">' + T.crashNote + '</p><p class="lines-take">' + T.takeaway + '</p>' : '');
+    $('#linesSlide').innerHTML = '<div class="ls-card">' + h + '</div>';
+    const pc = $('#presCount'); if (pc) pc.textContent = 'Вступление ' + (s + 1) + ' / 4';
+    const pb = $('#presBar'); if (pb) pb.style.width = '0%';
   }
   function frameChart(f) {
     if (!LC) return;
@@ -263,11 +310,14 @@
     if (!inFilter(i)) setFilter('all');
     navTo = i; navT = Date.now();
     $('#intro').classList.add('hide');
+    if (linesStep >= 0) showLinesStep(-1);
     if (mobile()) { const el = document.querySelectorAll('.vcard')[i]; window.scrollTo({ top: el.offsetTop - window.innerHeight * 0.42, behavior: 'smooth' }); return; }
     window.scrollTo({ top: i * maxScroll() / (N - 1), behavior: pres ? 'auto' : 'smooth' });
   }
   function curIdx() { if (navTo >= 0 && Date.now() - navT < 1200) return navTo; return mobile() ? Math.max(0, lastActive) : Math.round(fTarget); }
   function step(d, stay) {
+    if (pres && linesStep >= 0) { const s = linesStep + d; if (s > 3) { showLinesStep(-1); goTo(0); } else showLinesStep(Math.max(0, s)); return; }
+    if (pres && d < 0 && curIdx() === 0 && !stay) { showLinesStep(3); return; }
     let i = curIdx() + d;
     if (stay && d > 0) i = curIdx();
     while (i >= 0 && i < N && !inFilter(i)) i += d > 0 ? 1 : -1;
@@ -531,6 +581,7 @@
   }
   function setPres(on) {
     pres = !!on; document.body.classList.toggle('pres', pres);
+    if (!pres) showLinesStep(-1); else if (!/[?&]at=/.test(location.search) && curIdx() === 0) setTimeout(function () { showLinesStep(0); }, 0);
     $('#presBtn').setAttribute('aria-pressed', pres);
     $('#intro').classList.add('hide');
     const keep = curIdx();
@@ -623,11 +674,21 @@
   build(); requestAnimationFrame(loop);
   if (/[?&]pres/.test(location.search) && !mobile()) setTimeout(function () { const mm = location.search.match(/[?&]at=([\w]+)/); if (mm) { navTo = /^\d+$/.test(mm[1]) ? +mm[1] : idx[mm[1]]; navT = Date.now(); } setPres(true); }, 20);
 
-  $('#go').addEventListener('click', function () { $('#intro').classList.add('hide'); });
-  window.addEventListener('wheel', function () { $('#intro').classList.add('hide'); }, { passive: true, once: true });
+  $('#introLines').innerHTML = linesIntroHTML(true);
+  function openLinesIntro() { $('#intro').classList.remove('hide'); $('#intro').classList.add('step2'); $('#intro').scrollTop = 0; }
+  $('#go').addEventListener('click', openLinesIntro);
+  $('#skip').addEventListener('click', function () { $('#intro').classList.add('hide'); });
+  $('#go2').addEventListener('click', function () { $('#intro').classList.add('hide'); });
+  $('#linesBtn').addEventListener('click', openLinesIntro);
+  document.addEventListener('click', function (e) {
+    const b = e.target.closest('button[data-line]'); if (!b) return;
+    setLine(b.dataset.line);
+    if (b.closest('#intro')) $('#intro').classList.add('hide');
+  });
+  window.addEventListener('wheel', function () { if (!$('#intro').classList.contains('step2')) $('#intro').classList.add('hide'); }, { passive: true, once: true });
   if (/[?&]nointro/.test(location.search)) $('#intro').classList.add('hide');
   const m = location.search.match(/[?&]at=([\w]+)/);
   if (m) setTimeout(function () { navTo = -1; const i = /^\d+$/.test(m[1]) ? +m[1] : idx[m[1]]; if (mobile()) { const el = document.querySelectorAll('.vcard')[i]; window.scrollTo(0, el.offsetTop - innerHeight * 0.42); } else window.scrollTo(0, i * maxScroll() / (N - 1)); }, 60);
-  window.__LIFE_JUMP = function (i) { navTo = -1; if (mobile()) { const el = document.querySelectorAll('.vcard')[i]; window.scrollTo(0, el.offsetTop - innerHeight * 0.42); } else { window.scrollTo(0, i * maxScroll() / (N - 1)); fTarget = fCur = i; } };
+  window.__LIFE_JUMP = function (i) { navTo = -1; if (linesStep >= 0) showLinesStep(-1); if (mobile()) { const el = document.querySelectorAll('.vcard')[i]; window.scrollTo(0, el.offsetTop - innerHeight * 0.42); } else { window.scrollTo(0, i * maxScroll() / (N - 1)); fTarget = fCur = i; } };
   window.__LIFE_READY = true;
 })();
